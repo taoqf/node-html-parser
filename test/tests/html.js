@@ -213,7 +213,7 @@ describe('HTML Parser', function () {
 			script.text.should.eql('1');
 			style.childNodes.should.not.be.empty;
 			style.childNodes.should.eql([new TextNode('2&amp;', style)]);
-			style.text.should.eql('2&');
+			style.text.should.eql('2&amp;');
 			style.rawText.should.eql('2&amp;');
 		});
 

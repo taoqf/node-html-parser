@@ -36,6 +36,31 @@ function decode(val: string) {
 	return decodeHTML(val);
 }
 
+// script and style hold raw text, which the DOM never entity-decodes
+function isRawTextElement(el: HTMLElement) {
+	return /^(script|style)$/i.test(el.rawTagName);
+}
+
+function textOf(el: HTMLElement): string {
+	if (isRawTextElement(el)) {
+		return el.rawText;
+	}
+	if (/^br$/i.test(el.rawTagName)) {
+		return '\n';
+	}
+	let text = '';
+	let raw = '';
+	for (const child of el.childNodes) {
+		if (child instanceof HTMLElement) {
+			text += decode(raw) + textOf(child);
+			raw = '';
+		} else {
+			raw += child.rawText;
+		}
+	}
+	return text + decode(raw);
+}
+
 // Attribute values follow the HTML attribute rules: a legacy entity without its `;`
 // (`&copy`, `&not`) is kept as-is when an alphanumeric character or `=` follows it,
 // e.g. in `href="?a=1&copy=2"`.
@@ -275,10 +300,10 @@ export default class HTMLElement extends Node {
 		}, '');
 	}
 	public get textContent() {
-		return decode(this.rawText);
+		return textOf(this);
 	}
 	public set textContent(val: string) {
-		const content = [new TextNode(encode(val), this)];
+		const content = [new TextNode(isRawTextElement(this) ? val : encode(val), this)];
 		this.childNodes = content;
 	}
 	/**
@@ -286,7 +311,7 @@ export default class HTMLElement extends Node {
 	 * @return {string} text content
 	 */
 	public get text() {
-		return decode(this.rawText);
+		return textOf(this);
 	}
 	/**
 	 * Get structured Text (with '\n' etc.)

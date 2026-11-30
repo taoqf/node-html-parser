@@ -1,4 +1,4 @@
-import { decodeHTML } from 'entities';
+import { decodeHTML, encode } from 'entities';
 import HTMLElement from './html';
 import Node from './node';
 import NodeType from './type';
@@ -63,7 +63,19 @@ export default class TextNode extends Node {
 	 * @return {string} text content
 	 */
 	public get text() {
+		// the text of a script or style element is raw, never entity-decoded
+		if (/^(script|style)$/i.test(this.parentNode?.rawTagName ?? '')) {
+			return this.rawText;
+		}
 		return decodeHTML(this.rawText);
+	}
+
+	public get textContent() {
+		return this.text;
+	}
+
+	public set textContent(val: string) {
+		this.rawText = /^(script|style)$/i.test(this.parentNode?.rawTagName ?? '') ? val : encode(val);
 	}
 
 	/**

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.0.10](https://github.com/taoqf/node-html-parser/compare/v9.0.9...v9.0.10) (2026-12-03)
+
+
+### Bug Fixes
+
+* update repository URLs in package.json to correct references ([107a6be](https://github.com/taoqf/node-html-parser/commit/107a6bebd6e4b771c108711db6996f935f0871dd))
+
 ### [9.0.9](https://github.com/taoqf/node-fast-html-parser/compare/v9.0.8...v9.0.9) (2026-12-03)
 
 

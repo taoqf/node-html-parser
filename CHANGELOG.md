@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.0.9](https://github.com/taoqf/node-fast-html-parser/compare/v9.0.8...v9.0.9) (2026-12-03)
+
+
+### Bug Fixes
+
+* change publish flow to iodc ([4224c7e](https://github.com/taoqf/node-fast-html-parser/commit/4224c7e53018d4ea8ffbabcd6510e82f79217fc8))
+* update publish workflow and release guide for OIDC support ([46e0492](https://github.com/taoqf/node-fast-html-parser/commit/46e0492343db320d0200706bf71f45eb328bf048))
+
 ### [9.0.8](https://github.com/taoqf/node-fast-html-parser/compare/v9.0.7...v9.0.8) (2026-12-03)
 
 

@@ -43,3 +43,9 @@ This will do the following:
 When this is done, quickly make sure that the changelog looks correct, then you can push the commit and tags
 
 After this, the GH action will automatically publish and generate the GH release
+
+The npm package must have a trusted publisher configured for the
+`taoqf/node-html-parser` repository and the `publish.yml` workflow, with
+`npm publish` allowed. The workflow uses OIDC and does not require an
+`NPM_TOKEN` secret. The repository's GitHub Actions settings must also allow
+the workflow to write contents so it can create the GitHub release.

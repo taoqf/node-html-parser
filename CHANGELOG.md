@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.0.8](https://github.com/taoqf/node-fast-html-parser/compare/v9.0.7...v9.0.8) (2026-12-03)
+
+
+### Bug Fixes
+
+* case-insensitive removeAttribute and id sync ([0ae2f36](https://github.com/taoqf/node-fast-html-parser/commit/0ae2f36d52ad44af7726adac18148b54ea7f7a84))
+* do not decode entities in script and style text ([61189c1](https://github.com/taoqf/node-fast-html-parser/commit/61189c1755235d0a919b95ea649e347fba3d9a23))
+* do not decode entities in the text of script and style ([09ad85d](https://github.com/taoqf/node-fast-html-parser/commit/09ad85d3a9607fd3b529dc143e671cbcacfd5155))
+* keep classList in sync with the class attribute ([0236faf](https://github.com/taoqf/node-fast-html-parser/commit/0236faf9d1b82fe52840a5a4750c6ed6eb302920))
+
 ### [9.0.7](https://github.com/taoqf/node-fast-html-parser/compare/v9.0.6...v9.0.7) (2026-11-06)
 
 

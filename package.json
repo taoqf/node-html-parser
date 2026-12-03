@@ -110,12 +110,12 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/taoqf/node-fast-html-parser.git"
+		"url": "https://github.com/taoqf/node-html-parser.git"
 	},
 	"bugs": {
-		"url": "https://github.com/taoqf/node-fast-html-parser/issues"
+		"url": "https://github.com/taoqf/node-html-parser/issues"
 	},
-	"homepage": "https://github.com/taoqf/node-fast-html-parser",
+	"homepage": "https://github.com/taoqf/node-html-parser",
 	"sideEffects": false,
 	"packageManager": "bun@1.3.14"
 }

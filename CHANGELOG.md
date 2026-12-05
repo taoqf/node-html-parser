@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.0.11](https://github.com/taoqf/node-html-parser/compare/v9.0.10...v9.0.11) (2026-12-05)
+
+
+### Bug Fixes
+
+* close option and optgroup when their end tags are omitted ([4ffd8a3](https://github.com/taoqf/node-html-parser/commit/4ffd8a35351a59cab5c7bd0057d80839090724b7))
+* give the ESM entry its own type declarations for nodenext ([e55ffe3](https://github.com/taoqf/node-html-parser/commit/e55ffe349819631b72fea1d8dd65b2c5f9898e02))
+* improve handling of raw attributes and ensure proper formatting for first attribute ([e492d71](https://github.com/taoqf/node-html-parser/commit/e492d7176237d671402d2a29b0f6ed3558e75523))
+* keep the whitespace before the first attribute in toString() ([f1b8ffc](https://github.com/taoqf/node-html-parser/commit/f1b8ffc0dcea333b773e1cd0d2ba955d202c71e8)), closes [#300](https://github.com/taoqf/node-html-parser/issues/300)
+* read only own attribute keys ([#340](https://github.com/taoqf/node-html-parser/issues/340)) ([6d56346](https://github.com/taoqf/node-html-parser/commit/6d563468b83be007b20ae2d805890be4bea81429))
+
 ### [9.0.10](https://github.com/taoqf/node-html-parser/compare/v9.0.9...v9.0.10) (2026-12-03)
 
 

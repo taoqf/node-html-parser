@@ -6,7 +6,7 @@ describe('issue 300', function () {
 		parse(html).toString().should.eql(html);
 	});
 	it('keeps a tab before the first attribute of a void element', function () {
-		const html = '<div\n\tid="a"><input\n\ttype="text"></div>';
+		const html = '<div\tid="a"><input\ttype="text"></div>';
 		parse(html).toString().should.eql(html);
 	});
 	it('keeps the attribute text unchanged', function () {

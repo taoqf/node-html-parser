@@ -401,7 +401,8 @@ export default class HTMLElement extends Node {
 			} else if (item instanceof HTMLElement) {
 				const tag = item.rawTagName;
 				if (tag) {
-					const attrs = item.rawAttrs ? `${item._rawAttrsSeparator}${item.rawAttrs}` : '';
+					const rawAttrs = item.rawAttrs;
+					const attrs = rawAttrs ? `${item._rawAttrsSeparator}${rawAttrs}` : '';
 					if (item.voidTag.isVoidElement(tag.toLowerCase())) {
 						out.push(item.voidTag.formatNode(tag, attrs, ''));
 						continue;
@@ -1326,7 +1327,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 			const tagStartPos = tagEndPos - matchLength;
 
 			const element = new HTMLElement(tagName, attrs, attributes.slice(1), null, createRange(tagStartPos, tagEndPos), voidTag, options);
-			if (attributes) {
+			if (attributes && attributes[0] !== ' ') {
 				// Keep a line break or tab before the first attribute
 				element._rawAttrsSeparator = attributes[0];
 			}

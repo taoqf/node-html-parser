@@ -11,6 +11,7 @@ export default defineConfig({
 	},
 	clean: true,
 	dts: false,
+	copy: ['src/index.d.mts'],
 	sourcemap: false,
 	outExtensions: ({ format }) => {
 		if (format === 'cjs') return { js: '.cjs', dts: '.d.ts' }

@@ -184,6 +184,11 @@ function splitClassNames(value: string) {
 export default class HTMLElement extends Node {
 	private _attrs: Attributes;
 	private _rawAttrs: RawAttributes;
+	/**
+	 * Whitespace between the tag name and rawAttrs in the source
+	 * @internal
+	 */
+	public _rawAttrsSeparator = ' ';
 	private _parseOptions: Partial<Options>;
 	private _id: string;
 	public rawTagName: string; // there is not friend funciton in es
@@ -396,7 +401,7 @@ export default class HTMLElement extends Node {
 			} else if (item instanceof HTMLElement) {
 				const tag = item.rawTagName;
 				if (tag) {
-					const attrs = item.rawAttrs ? ` ${item.rawAttrs}` : '';
+					const attrs = item.rawAttrs ? `${item._rawAttrsSeparator}${item.rawAttrs}` : '';
 					if (item.voidTag.isVoidElement(tag.toLowerCase())) {
 						out.push(item.voidTag.formatNode(tag, attrs, ''));
 						continue;
@@ -540,6 +545,7 @@ export default class HTMLElement extends Node {
 			})
 			.join(' ');
 		this.rawAttrs = attrs;
+		this._rawAttrsSeparator = ' ';
 		delete this._rawAttrs;
 		return this;
 	}
@@ -803,6 +809,7 @@ export default class HTMLElement extends Node {
 			delete this._attrs[k2];
 		}
 		// Update rawString
+		this._rawAttrsSeparator = ' ';
 		this.rawAttrs = Object.keys(attrs)
 			.map((name) => {
 				const val = this.quoteAttribute(attrs[name]);
@@ -866,6 +873,7 @@ export default class HTMLElement extends Node {
 			this._attrs[k2] = decodeAttribute(attrs[key]);
 		}
 		// Update rawString
+		this._rawAttrsSeparator = ' ';
 		this.rawAttrs = Object.keys(attrs)
 			.map((name) => {
 				const val = this.quoteAttribute(attrs[name]);
@@ -897,6 +905,7 @@ export default class HTMLElement extends Node {
 			delete this._rawAttrs;
 		}
 		// Update rawString
+		this._rawAttrsSeparator = ' ';
 		this.rawAttrs = Object.keys(attributes)
 			.map((name) => {
 				const val = attributes[name];
@@ -1316,10 +1325,13 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 			const tagEndPos = markupPattern.lastIndex;
 			const tagStartPos = tagEndPos - matchLength;
 
-			currentParent = currentParent.appendChild(
-				// Initialize range (end position updated later for closed tags)
-				new HTMLElement(tagName, attrs, attributes.slice(1), null, createRange(tagStartPos, tagEndPos), voidTag, options)
-			);
+			const element = new HTMLElement(tagName, attrs, attributes.slice(1), null, createRange(tagStartPos, tagEndPos), voidTag, options);
+			if (attributes) {
+				// Keep a line break or tab before the first attribute
+				element._rawAttrsSeparator = attributes[0];
+			}
+			// Initialize range (end position updated later for closed tags)
+			currentParent = currentParent.appendChild(element);
 			stack.push(currentParent);
 
 			if (is_block_text_element(tagName)) {

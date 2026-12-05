@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.0.12](https://github.com/taoqf/node-html-parser/compare/v9.0.11...v9.0.12) (2026-12-05)
+
+
+### Bug Fixes
+
+* leave comments out of text and textContent ([393cb96](https://github.com/taoqf/node-html-parser/commit/393cb96430531f53c2990e124bb90a9894552832))
+
 ### [9.0.11](https://github.com/taoqf/node-html-parser/compare/v9.0.10...v9.0.11) (2026-12-05)
 
 

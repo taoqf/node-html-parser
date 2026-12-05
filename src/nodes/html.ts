@@ -1114,6 +1114,10 @@ const kElementsClosedByOpening = {
 	DT: { dt: true, dd: true, DT: true, DD: true },
 	dd: { dt: true, dd: true, DT: true, DD: true },
 	DD: { dt: true, dd: true, DT: true, DD: true },
+	option: { option: true, optgroup: true, OPTION: true, OPTGROUP: true },
+	OPTION: { option: true, optgroup: true, OPTION: true, OPTGROUP: true },
+	optgroup: { optgroup: true, OPTGROUP: true },
+	OPTGROUP: { optgroup: true, OPTGROUP: true },
 } as Record<string, Record<string, boolean>>;
 const kElementsClosedByClosing = {
 	li: { ul: true, ol: true, UL: true, OL: true },
@@ -1141,6 +1145,10 @@ const kElementsClosedByClosing = {
 	DT: { dl: true, body: true, html: true, DL: true, BODY: true, HTML: true },
 	dd: { dl: true, body: true, html: true, DL: true, BODY: true, HTML: true },
 	DD: { dl: true, body: true, html: true, DL: true, BODY: true, HTML: true },
+	option: { select: true, optgroup: true, datalist: true, SELECT: true, OPTGROUP: true, DATALIST: true },
+	OPTION: { select: true, optgroup: true, datalist: true, SELECT: true, OPTGROUP: true, DATALIST: true },
+	optgroup: { select: true, SELECT: true },
+	OPTGROUP: { select: true, SELECT: true },
 } as Record<string, Record<string, boolean>>;
 const kElementsClosedByClosingExcept = {
 	p: { a: true, audio: true, del: true, ins: true, map: true, noscript: true, video: true },

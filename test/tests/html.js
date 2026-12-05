@@ -876,6 +876,20 @@ describe('HTML Parser', function () {
 			const root = parseHTML('<!-- my comment -->', { comment: true });
 			root.firstChild.nodeType.should.eql(8);
 		});
+
+		it('should not return comments in text and textContent', function () {
+			const root = parseHTML('<div>a<!-- c -->b<p>x<!--&amp;-->z</p></div>', { comment: true });
+			const div = root.firstChild;
+			div.text.should.eql('abxz');
+			div.textContent.should.eql('abxz');
+			root.textContent.should.eql('abxz');
+			div.childNodes[1].text.should.eql(' c ');
+		});
+
+		it('should not join text across a comment into an entity', function () {
+			const root = parseHTML('<p>&amp<!-- c -->;</p>', { comment: true });
+			root.firstChild.textContent.should.eql('&;');
+		});
 	});
 
 	describe('Custom Element', function () {

@@ -54,6 +54,10 @@ function textOf(el: HTMLElement): string {
 		if (child instanceof HTMLElement) {
 			text += decode(raw) + textOf(child);
 			raw = '';
+		} else if (child.nodeType === NodeType.COMMENT_NODE) {
+			// Like the DOM, comments are not part of the text content.
+			text += decode(raw);
+			raw = '';
 		} else {
 			raw += child.rawText;
 		}

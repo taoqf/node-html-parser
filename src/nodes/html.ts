@@ -61,6 +61,10 @@ function textOf(el: HTMLElement): string {
 	return text + decode(raw);
 }
 
+// Attribute objects are plain objects, so a name like `toString` or `constructor` is an
+// inherited member. Read only own keys (issue #340).
+const hasOwn = (obj: object, key: string) => Object.prototype.hasOwnProperty.call(obj, key);
+
 // Attribute values follow the HTML attribute rules: a legacy entity without its `;`
 // (`&copy`, `&not`) is kept as-is when an alphanumeric character or `=` follows it,
 // e.g. in `href="?a=1&copy=2"`.
@@ -779,7 +783,7 @@ export default class HTMLElement extends Node {
 				if (key === '__proto__') continue;
 				let val = match[2] || null;
 				if (val && (val[0] === `'` || val[0] === `"`)) val = val.slice(1, val.length - 1);
-				attrs[key] = attrs[key] || val;
+				attrs[key] = (hasOwn(attrs, key) && attrs[key]) || val;
 			}
 		}
 		this._rawAttrs = attrs;
@@ -827,7 +831,7 @@ export default class HTMLElement extends Node {
 	}
 
 	public hasAttribute(key: string) {
-		return key.toLowerCase() in this.attrs;
+		return hasOwn(this.attrs, key.toLowerCase());
 	}
 
 	/**
@@ -835,7 +839,8 @@ export default class HTMLElement extends Node {
 	 * @return {string | undefined} value of the attribute; or undefined if not exist
 	 */
 	public getAttribute(key: string): string | undefined {
-		return this.attrs[key.toLowerCase()];
+		const k = key.toLowerCase();
+		return hasOwn(this.attrs, k) ? this.attrs[k] : undefined;
 	}
 
 	/**

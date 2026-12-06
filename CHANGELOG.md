@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.0.14](https://github.com/taoqf/node-html-parser/compare/v9.0.13...v9.0.14) (2026-12-06)
+
+
+### Bug Fixes
+
+* read id and classList from the id and class attributes only ([fd6dddf](https://github.com/taoqf/node-html-parser/commit/fd6dddf91bd8bd7fab1a1954396c12fa98a79948))
+
 ### [9.0.13](https://github.com/taoqf/node-html-parser/compare/v9.0.12...v9.0.13) (2026-12-06)
 
 ### [9.0.12](https://github.com/taoqf/node-html-parser/compare/v9.0.11...v9.0.12) (2026-12-05)

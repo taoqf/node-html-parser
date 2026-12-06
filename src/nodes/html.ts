@@ -1098,7 +1098,10 @@ const kMarkupPatternWithCDATA = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<(\/?)
 // const kMarkupPattern = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][-.:0-9_a-zA-Z]*)((?:\s+[^>]*?(?:(?:'[^']*')|(?:"[^"]*"))?)*)\s*(\/?)>/g;
 // Matches when the last attribute in a tag has an unquoted value (`name=value`, with nothing after it)
 const kUnquotedAttributeValueAtEnd = /(?:^|\s)[^\s"'<>=\/]+\s*=\s*[^\s"'<>`]+$/;
-const kAttributePattern = /(?:^|\s)(id|class)\s*=\s*((?:'[^']*')|(?:"[^"]*")|\S+)/gi;
+// Quick check before walking the attributes
+const kIdOrClassPattern = /(?:^|\s)(?:id|class)\s*=/i;
+// Walks the attributes one by one, like rawAttributes, so `id=` inside another value is skipped
+const kAttributePattern = /([_a-zA-Z()[\]#@$.?:][a-zA-Z0-9-._:()[\]#]*)(?:\s*=\s*((?:'[^']*')|(?:"[^"]*")|\S+))?/g;
 const kElementsClosedByOpening = {
 	li: { li: true, LI: true },
 	LI: { li: true, LI: true },
@@ -1304,10 +1307,18 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 		if (!leadingSlash) {
 			/* Populate attributes */
 			const attrs = {} as Record<string, string>;
-			for (let attMatch; (attMatch = kAttributePattern.exec(attributes));) {
-				const { 1: key, 2: val } = attMatch;
-				const isQuoted = val[0] === `'` || val[0] === `"`;
-				attrs[key.toLowerCase()] = isQuoted ? val.slice(1, val.length - 1) : val;
+			if (kIdOrClassPattern.test(attributes)) {
+				for (let attMatch; (attMatch = kAttributePattern.exec(attributes));) {
+					const { 1: key, 2: val } = attMatch;
+					if (key.length !== 2 && key.length !== 5) continue;
+					const name = key.toLowerCase();
+					// As in HTML, the first id / class wins; the value is decoded like getAttribute()
+					if ((name === 'id' || name === 'class') && !hasOwn(attrs, name)) {
+						const isQuoted = val !== undefined && (val[0] === `'` || val[0] === `"`);
+						const value = isQuoted ? val.slice(1, val.length - 1) : val || '';
+						attrs[name] = value.includes('&') ? decodeAttribute(value) : value;
+					}
+				}
 			}
 
 			if (!closingSlash && !options.preserveTagNesting) {

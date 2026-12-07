@@ -134,18 +134,19 @@ class DOMTokenList {
 		this._afterUpdate(this);
 	}
 	/**
-	 * Replace c1 with c2 in place. Does nothing if c1 is not in the list.
-	 * @returns true if c1 was replaced
+	 * Replace c1 with c2, keeping its position. Adds c2 if c1 is not in the list.
 	 */
 	public replace(c1: string, c2: string) {
 		this._validate(c2);
-		if (!this._set.has(c1)) {
-			return false;
+		if (this._set.has(c1) && c1 !== c2) {
+			// Rebuild the same Set in order; a Set keeps the first occurrence if c2 is already present
+			const values = Array.from(this._set);
+			this._set.clear();
+			for (const c of values) this._set.add(c === c1 ? c2 : c);
+		} else {
+			this._set.add(c2);
 		}
-		// A Set keeps the first occurrence, so if c2 is already present the later copy is dropped
-		this._set = new Set(Array.from(this._set, (c) => (c === c1 ? c2 : c)));
 		this._afterUpdate(this);
-		return true;
 	}
 	public remove(c: string) {
 		this._set.delete(c) && this._afterUpdate(this); // eslint-disable-line @typescript-eslint/no-unused-expressions

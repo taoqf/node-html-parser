@@ -163,7 +163,7 @@ class Node{
 }
 class ClassList{
  add(string c)
- boolean replace(string c1, string c2)
+ replace(string c1, string c2)
  remove(string c)
  toggle(string c)
  boolean contains(string c)
@@ -297,7 +297,7 @@ Add class name.
 
 #### classList.replace(old: string, new: string)
 
-Replace class name with another one, keeping its position. Does nothing if `old` is not in the list. Returns true if `old` was replaced.
+Replace class name with another one, keeping its position.
 
 #### classList.remove()
 

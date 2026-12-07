@@ -5,11 +5,11 @@ const { parse: parseHTML, HTMLElement, TextNode, CommentNode } = require('@test/
 
 describe('HTML Parser', function () {
 	describe('parse()', function () {
-		it('should parse "<p id=\\"id\\"><a class=\'cls\'>Hello</a><ul><li><li></ul><span></span></p>" and return root element', function () {
+		it('should parse "<div id=\\"id\\"><a class=\'cls\'>Hello</a><ul><li><li></ul><span></span></div>" and return root element', function () {
 
-			const root = parseHTML('<p id="id"><a class=\'cls\'>Hello</a><ul><li><li></ul><span></span></p>');
+			const root = parseHTML('<div id="id"><a class=\'cls\'>Hello</a><ul><li><li></ul><span></span></div>');
 
-			const p = new HTMLElement('p', { id: 'id' }, 'id="id"');
+			const p = new HTMLElement('div', { id: 'id' }, 'id="id"');
 			p.appendChild(new HTMLElement('a', { class: 'cls' }, 'class=\'cls\''))
 				.appendChild(new TextNode('Hello'));
 			const ul = p.appendChild(new HTMLElement('ul', {}, ''));
@@ -281,13 +281,13 @@ describe('HTML Parser', function () {
 	describe('HTMLElement', function () {
 		describe('#removeWhitespace()', function () {
 			it('should remove whitespaces while preserving nodes with content', function () {
-				const root = parseHTML('<p> \r \n  \t <h5>  123&nbsp;  </h5></p>');
+				const root = parseHTML('<div> \r \n  \t <h5>  123&nbsp;  </h5></div>');
 
 				const textNode = new TextNode('  123&nbsp;  ');
 				textNode.rawText = textNode.trimmedRawText;
 				textNode.rawText.should.eql(' 123&nbsp; ');
 
-				const p = new HTMLElement('p', {}, '', root);
+				const p = new HTMLElement('div', {}, '', root);
 				p
 					.appendChild(new HTMLElement('h5', {}, ''))
 					.appendChild(textNode);
@@ -839,7 +839,7 @@ describe('HTML Parser', function () {
 
 	describe('stringify', function () {
 		it('#toString()', function () {
-			const html = '<p id="id" data-feidao-actions="ssss"><a class=\'cls\'>Hello</a><ul><li>aaaaa</li></ul><span>bbb</span></p>';
+			const html = '<div id="id" data-feidao-actions="ssss"><a class=\'cls\'>Hello</a><ul><li>aaaaa</li></ul><span>bbb</span></div>';
 			const root = parseHTML(html);
 			root.toString().should.eql(html)
 		});

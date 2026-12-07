@@ -12,8 +12,8 @@ describe('issue 295 Invalid HTML element nesting', function () {
 		root.outerHTML.should.equal('<p>foo<p>bar</p></p>');
 	});
 	it('Valid HTML ul nested inside of p', function () {
-		// invalid HTML (ul nested inside of p) - nesting kept
-		const root = parse(`<p>foo<ul><li>bar</li></ul></p>`);
+		// invalid HTML (ul nested inside of p) - nesting kept when asked for
+		const root = parse(`<p>foo<ul><li>bar</li></ul></p>`, { preserveTagNesting: true });
 		root.outerHTML.should.equal('<p>foo<ul><li>bar</li></ul></p>');
 	});
 });

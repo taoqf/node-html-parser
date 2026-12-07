@@ -1111,11 +1111,22 @@ const kUnquotedAttributeValueAtEnd = /(?:^|\s)[^\s"'<>=\/]+\s*=\s*[^\s"'<>`]+$/;
 const kIdOrClassPattern = /(?:^|\s)(?:id|class)\s*=/i;
 // Walks the attributes one by one, like rawAttributes, so `id=` inside another value is skipped
 const kAttributePattern = /([_a-zA-Z()[\]#@$.?:][a-zA-Z0-9-._:()[\]#]*)(?:\s*=\s*((?:'[^']*')|(?:"[^"]*")|\S+))?/g;
+// A p element's end tag may be omitted before these (HTML spec, "optional tags").
+// table is left out: without a doctype (quirks mode) a table stays inside the p.
+const kClosesParagraph = {
+	address: true, article: true, aside: true, blockquote: true, details: true, dialog: true, div: true, dl: true,
+	fieldset: true, figcaption: true, figure: true, footer: true, form: true, h1: true, h2: true, h3: true, h4: true,
+	h5: true, h6: true, header: true, hgroup: true, hr: true, main: true, menu: true, nav: true, ol: true, p: true,
+	pre: true, search: true, section: true, ul: true, ADDRESS: true, ARTICLE: true, ASIDE: true, BLOCKQUOTE: true,
+	DETAILS: true, DIALOG: true, DIV: true, DL: true, FIELDSET: true, FIGCAPTION: true, FIGURE: true, FOOTER: true,
+	FORM: true, H1: true, H2: true, H3: true, H4: true, H5: true, H6: true, HEADER: true, HGROUP: true, HR: true,
+	MAIN: true, MENU: true, NAV: true, OL: true, P: true, PRE: true, SEARCH: true, SECTION: true, UL: true,
+};
 const kElementsClosedByOpening = {
 	li: { li: true, LI: true },
 	LI: { li: true, LI: true },
-	p: { p: true, div: true, P: true, DIV: true },
-	P: { p: true, div: true, P: true, DIV: true },
+	p: kClosesParagraph,
+	P: kClosesParagraph,
 	b: { div: true, DIV: true },
 	B: { div: true, DIV: true },
 	// A new row or section also ends any open cell in the preceding row.

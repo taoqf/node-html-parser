@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.0.15](https://github.com/taoqf/node-html-parser/compare/v9.0.14...v9.0.15) (2026-12-07)
+
+
+### Bug Fixes
+
+* classList.replace keeps the class position and ignores a missing class ([1c56f0f](https://github.com/taoqf/node-html-parser/commit/1c56f0f2fea2943102839485b396d75c1aa581ee))
+* update the same Set in classList.replace and keep adding a missing class ([09e6afb](https://github.com/taoqf/node-html-parser/commit/09e6afb0ae730515e143f173da42b613a88ef6d4))
+
 ### [9.0.14](https://github.com/taoqf/node-html-parser/compare/v9.0.13...v9.0.14) (2026-12-06)
 
 

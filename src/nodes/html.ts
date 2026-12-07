@@ -133,10 +133,19 @@ class DOMTokenList {
 		this._set.add(c);
 		this._afterUpdate(this);
 	}
+	/**
+	 * Replace c1 with c2, keeping its position. Adds c2 if c1 is not in the list.
+	 */
 	public replace(c1: string, c2: string) {
 		this._validate(c2);
-		this._set.delete(c1);
-		this._set.add(c2);
+		if (this._set.has(c1) && c1 !== c2) {
+			// Rebuild the same Set in order; a Set keeps the first occurrence if c2 is already present
+			const values = Array.from(this._set);
+			this._set.clear();
+			for (const c of values) this._set.add(c === c1 ? c2 : c);
+		} else {
+			this._set.add(c2);
+		}
 		this._afterUpdate(this);
 	}
 	public remove(c: string) {

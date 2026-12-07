@@ -297,7 +297,7 @@ Add class name.
 
 #### classList.replace(old: string, new: string)
 
-Replace class name with another one.
+Replace class name with another one, keeping its position.
 
 #### classList.remove()
 

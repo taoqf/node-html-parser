@@ -34,4 +34,22 @@ describe('classList', function () {
 		div.setAttributes({ id: 'b' });
 		div.classList.length.should.eql(0);
 	});
+	it('replace() keeps the position of the replaced class', function () {
+		const div = parse('<div class="foo bar baz"></div>').firstChild;
+		div.classList.replace('foo', 'qux');
+		div.classList.value.should.eql(['qux', 'bar', 'baz']);
+		div.getAttribute('class').should.eql('qux bar baz');
+	});
+	it('replace() with a class that is already present drops the duplicate', function () {
+		const div = parse('<div class="a b c"></div>').firstChild;
+		div.classList.replace('c', 'a');
+		div.classList.value.should.eql(['a', 'b']);
+		div.classList.replace('a', 'b');
+		div.classList.value.should.eql(['b']);
+	});
+	it('replace() still adds the new class when the old one is missing', function () {
+		const div = parse('<div class="foo"></div>').firstChild;
+		div.classList.replace('missing', 'bar');
+		div.classList.value.should.eql(['foo', 'bar']);
+	});
 });

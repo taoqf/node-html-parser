@@ -38,4 +38,18 @@ describe('raw-text and RCDATA elements', function () {
 		const root = parse('<div><span><textarea><script>alert(1)</script>');
 		should.exist(root.querySelector('textarea'));
 	});
+
+	it('does not drop a nested unclosed <template> at end of input', function () {
+		const root = parse('<div><template><script>alert(1)</script>');
+		should.exist(root.querySelector('template'));
+		// template contents are inert in browsers; they must stay inside the template
+		const tpl = root.querySelector('template');
+		should.exist(tpl.querySelector('script'));
+	});
+	it('does not drop nested unclosed <math> or <svg> at end of input', function () {
+		for (const tag of ['math', 'svg']) {
+			const root = parse(`<div><${tag}><script>alert(1)</script>`);
+			should.exist(root.querySelector(tag));
+		}
+	});
 });

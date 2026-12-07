@@ -1494,11 +1494,11 @@ export function parse(data: string, options = {} as Partial<Options>) {
 		// Handle each error elements.
 		const last = stack.pop();
 		const oneBefore = arr_back(stack);
-		// plaintext ends at end-of-input by definition, and raw-text/RCDATA
-		// elements keep their content as text even when unclosed. Dropping them
+		// plaintext ends at end-of-input by definition, raw-text/RCDATA elements
+		// keep their content as text, and template contents are inert in browsers. Dropping them
 		// here would reparent text that may contain markup into a context where
 		// it is parsed as live HTML, so they are kept and implicitly closed.
-		if (last && /^(plaintext|textarea|title|iframe|xmp|noembed|noframes|script|style|noscript)$/i.test(last.rawTagName ?? '')) {
+		if (last && /^(plaintext|textarea|title|iframe|xmp|noembed|noframes|script|style|noscript|template|math|svg|frameset)$/i.test(last.rawTagName ?? '')) {
 			continue;
 		}
 		if (last.parentNode && last.parentNode.parentNode) {

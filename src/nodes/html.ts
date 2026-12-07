@@ -1241,6 +1241,15 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 		noscript: true,
 		style: true,
 		pre: true,
+		// RCDATA / raw-text elements: their content is text, never markup.
+		// Parsing it as markup lets the end-of-input error correction in parse()
+		// turn inert text into live elements.
+		textarea: true,
+		title: true,
+		iframe: true,
+		xmp: true,
+		noembed: true,
+		noframes: true,
 	};
 	const element_names = Object.keys(elements);
 	const kBlockTextElements = element_names.map((it) => new RegExp(`^${it}$`, 'i'));
@@ -1265,7 +1274,6 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 	// https://github.com/taoqf/node-html-parser/issues/38
 	data = `<${frameflag}>${data}</${frameflag}>`;
 	const { lowerCaseTagName, fixNestedATags } = options;
-	let lowerCasedData: string | undefined;
 
 	const dataEndPos = data.length - (frameflag.length + 3);
 	const frameFlagOffset = frameflag.length + 2;
@@ -1370,18 +1378,25 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 			currentParent = currentParent.appendChild(element);
 			stack.push(currentParent);
 
-			if (is_block_text_element(tagName)) {
-				// Find closing tag
-				const closeMarkup = `</${tagName}>`;
-				let closeIndex: number;
-				if (lowerCaseTagName) {
-					// Lower-case the whole document once, not once per block text element
-					if (lowerCasedData === undefined) lowerCasedData = data.toLocaleLowerCase();
-					closeIndex = lowerCasedData.indexOf(closeMarkup, markupPattern.lastIndex);
-				} else {
-					closeIndex = data.indexOf(closeMarkup, markupPattern.lastIndex);
+			// plaintext has no end tag: per the HTML standard everything after its
+			// start tag up to end-of-input is raw text, never markup.
+			if (/^plaintext$/i.test(tagName)) {
+				const text = data.substring(tagEndPos, dataEndPos);
+				if (text.length > 0) {
+					currentParent.appendChild(new TextNode(text, null, createRange(tagEndPos, dataEndPos)));
 				}
-				const textEndPos = closeIndex === -1 ? dataEndPos : closeIndex;
+				lastTextPos = markupPattern.lastIndex = data.length + 1;
+			} else if (is_block_text_element(tagName)) {
+				// Find the end tag. Per the HTML standard an end tag is the tag name
+				// followed by whitespace, `/` or `>`, and tag names are ASCII
+				// case-insensitive, so a plain indexOf('</name>') misses forms like
+				// `</title\n>` or `</TITLE>`.
+				const closePattern = new RegExp(`</${tagName}(?=[\\s/>])`, 'ig');
+				closePattern.lastIndex = markupPattern.lastIndex;
+				const closeMatch = closePattern.exec(data);
+				const closeIndex = closeMatch ? closeMatch.index : -1;
+				const closeTagEnd = closeIndex === -1 ? -1 : data.indexOf('>', closeIndex) + 1;
+				const textEndPos = closeIndex === -1 || closeTagEnd === 0 ? dataEndPos : closeIndex;
 
 				if (element_should_be_ignore(tagName)) {
 					const text = data.substring(tagEndPos, textEndPos);
@@ -1390,10 +1405,10 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 					}
 				}
 
-				if (closeIndex === -1) {
+				if (closeIndex === -1 || closeTagEnd === 0) {
 					lastTextPos = markupPattern.lastIndex = data.length + 1;
 				} else {
-					lastTextPos = markupPattern.lastIndex = closeIndex + closeMarkup.length;
+					lastTextPos = markupPattern.lastIndex = closeTagEnd;
 					// Cause to be treated as self-closing, because no close found
 					leadingSlash = '/';
 				}
@@ -1479,6 +1494,13 @@ export function parse(data: string, options = {} as Partial<Options>) {
 		// Handle each error elements.
 		const last = stack.pop();
 		const oneBefore = arr_back(stack);
+		// plaintext ends at end-of-input by definition, and raw-text/RCDATA
+		// elements keep their content as text even when unclosed. Dropping them
+		// here would reparent text that may contain markup into a context where
+		// it is parsed as live HTML, so they are kept and implicitly closed.
+		if (last && /^(plaintext|textarea|title|iframe|xmp|noembed|noframes|script|style|noscript)$/i.test(last.rawTagName ?? '')) {
+			continue;
+		}
 		if (last.parentNode && last.parentNode.parentNode) {
 			if (last.parentNode === oneBefore && last.tagName === oneBefore.tagName) {
 				// Pair error case <h3> <h3> handle : Fixes to <h3> </h3>

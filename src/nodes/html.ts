@@ -133,11 +133,19 @@ class DOMTokenList {
 		this._set.add(c);
 		this._afterUpdate(this);
 	}
+	/**
+	 * Replace c1 with c2 in place. Does nothing if c1 is not in the list.
+	 * @returns true if c1 was replaced
+	 */
 	public replace(c1: string, c2: string) {
 		this._validate(c2);
-		this._set.delete(c1);
-		this._set.add(c2);
+		if (!this._set.has(c1)) {
+			return false;
+		}
+		// A Set keeps the first occurrence, so if c2 is already present the later copy is dropped
+		this._set = new Set(Array.from(this._set, (c) => (c === c1 ? c2 : c)));
 		this._afterUpdate(this);
+		return true;
 	}
 	public remove(c: string) {
 		this._set.delete(c) && this._afterUpdate(this); // eslint-disable-line @typescript-eslint/no-unused-expressions

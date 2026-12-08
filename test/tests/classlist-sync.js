@@ -52,4 +52,19 @@ describe('classList', function () {
 		div.classList.replace('missing', 'bar');
 		div.classList.value.should.eql(['foo', 'bar']);
 	});
+	it('toggle() returns whether the class is present afterwards', function () {
+		const div = parse('<div class="foo"></div>').firstChild;
+		div.classList.toggle('foo').should.eql(false);
+		div.classList.toggle('foo').should.eql(true);
+		div.getAttribute('class').should.eql('foo');
+	});
+	it('toggle() with force only adds or only removes', function () {
+		const div = parse('<div class="foo"></div>').firstChild;
+		div.classList.toggle('foo', true).should.eql(true);
+		div.classList.toggle('bar', true).should.eql(true);
+		div.getAttribute('class').should.eql('foo bar');
+		div.classList.toggle('baz', false).should.eql(false);
+		div.classList.toggle('foo', false).should.eql(false);
+		div.getAttribute('class').should.eql('bar');
+	});
 });

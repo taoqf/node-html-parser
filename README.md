@@ -165,7 +165,7 @@ class ClassList{
  add(string c)
  replace(string c1, string c2)
  remove(string c)
- toggle(string c)
+ boolean toggle(string c, boolean force)
  boolean contains(string c)
  number length
  string[] value
@@ -303,9 +303,9 @@ Replace class name with another one, keeping its position.
 
 Remove class name.
 
-#### classList.toggle(className: string):void
+#### classList.toggle(className: string, force?: boolean): boolean
 
-Toggle class. Remove it if it is already included, otherwise add.
+Toggle class. Remove it if it is already included, otherwise add. With `force`, only add it (`true`) or only remove it (`false`). Returns whether the class is included afterwards.
 
 #### classList.contains(className: string): boolean
 

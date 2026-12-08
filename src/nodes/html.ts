@@ -1225,7 +1225,48 @@ export interface Options {
 }
 
 const frameflag = 'documentfragmentcontainer';
-const kElementsKeptAtEOF = /^(?:plaintext|textarea|title|iframe|xmp|noembed|noframes|script|style|noscript|template|math|svg|frameset)$/i;
+const kDefaultBlockTextElements = /^(?:script|noscript|style|pre|textarea|title|iframe|xmp|noembed|noframes)$/i;
+const kPlaintextElement = /^plaintext$/i;
+const kWhitespace = /^\s$/;
+const kElementsKeptAtEOF = new Set([
+	'plaintext',
+	'textarea',
+	'title',
+	'iframe',
+	'xmp',
+	'noembed',
+	'noframes',
+	'script',
+	'style',
+	'noscript',
+	'template',
+	'math',
+	'svg',
+	'frameset',
+]);
+
+function findBlockTextClose(data: string, tagName: string, start: number) {
+	let closeIndex = data.indexOf('</', start);
+	while (closeIndex !== -1) {
+		let offset = 0;
+		while (offset < tagName.length) {
+			let charCode = data.charCodeAt(closeIndex + 2 + offset);
+			if (charCode >= 0x41 && charCode <= 0x5a) charCode += 0x20;
+			if (charCode !== tagName.charCodeAt(offset)) break;
+			offset++;
+		}
+		const delimiter = data.charAt(closeIndex + 2 + tagName.length);
+		if (offset === tagName.length && (delimiter === '/' || delimiter === '>' || kWhitespace.test(delimiter))) {
+			return closeIndex;
+		}
+		closeIndex = data.indexOf('</', closeIndex + 2);
+	}
+	return -1;
+}
+
+function escapeRegExp(value: string) {
+	return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 /**
  * Parses HTML and returns a root element
@@ -1237,31 +1278,20 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 	const voidTag = new VoidTag(options?.voidTag?.closingSlash, options?.voidTag?.tags);
 	const hasCDATA = data.includes('<![CDATA[');
 	const markupPattern = hasCDATA ? kMarkupPatternWithCDATA : kMarkupPattern;
-	const elements = options.blockTextElements || {
-		script: true,
-		noscript: true,
-		style: true,
-		pre: true,
-		// RCDATA / raw-text elements: their content is text, never markup.
-		// Parsing it as markup lets the end-of-input error correction in parse()
-		// turn inert text into live elements.
-		textarea: true,
-		title: true,
-		iframe: true,
-		xmp: true,
-		noembed: true,
-		noframes: true,
-	};
-	const element_names = Object.keys(elements);
-	const kBlockTextElements = element_names.map((it) => new RegExp(`^${it}$`, 'i'));
-	const kIgnoreElements = element_names.filter((it) => Boolean(elements[it])).map((it) => new RegExp(`^${it}$`, 'i'));
+	const configuredBlockTextElements = options.blockTextElements;
+	const kBlockTextElements = configuredBlockTextElements ?
+		new RegExp(`^(?:${Object.keys(configuredBlockTextElements).map(escapeRegExp).join('|')})$`, 'i') :
+		kDefaultBlockTextElements;
+	const kIgnoreElements = configuredBlockTextElements ?
+		new Set(Object.keys(configuredBlockTextElements).filter((tag) => configuredBlockTextElements[tag]).map((tag) => tag.toLowerCase())) :
+		undefined;
 
 	function element_should_be_ignore(tag: string) {
-		return kIgnoreElements.some((it) => it.test(tag));
+		return !kIgnoreElements || kIgnoreElements.has(tag);
 	}
 
 	function is_block_text_element(tag: string) {
-		return kBlockTextElements.some((it) => it.test(tag));
+		return kBlockTextElements.test(tag);
 	}
 
 	const createRange = (startPos: number, endPos: number): [number, number] => [startPos - frameFlagOffset, endPos - frameFlagOffset];
@@ -1381,26 +1411,19 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 
 			// plaintext has no end tag: per the HTML standard everything after its
 			// start tag up to end-of-input is raw text, never markup.
-			if (/^plaintext$/i.test(tagName)) {
+			if (kPlaintextElement.test(tagName)) {
 				const text = data.substring(tagEndPos, dataEndPos);
 				if (text.length > 0) {
 					currentParent.appendChild(new TextNode(text, null, createRange(tagEndPos, dataEndPos)));
 				}
 				lastTextPos = markupPattern.lastIndex = data.length + 1;
 			} else if (is_block_text_element(tagName)) {
-				// Find the end tag. Per the HTML standard an end tag is the tag name
-				// followed by whitespace, `/` or `>`, and tag names are ASCII
-				// case-insensitive, so a plain indexOf('</name>') misses forms like
-				// `</title\n>` or `</TITLE>`.
-				const escapedTagName = tagName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-				const closePattern = new RegExp(`</${escapedTagName}(?=[\\s/>])`, 'ig');
-				closePattern.lastIndex = markupPattern.lastIndex;
-				const closeMatch = closePattern.exec(data);
-				const closeIndex = closeMatch ? closeMatch.index : -1;
+				const normalizedTagName = lowerCaseTagName ? tagName : tagName.toLowerCase();
+				const closeIndex = findBlockTextClose(data, normalizedTagName, markupPattern.lastIndex);
 				const closeTagEnd = closeIndex === -1 ? -1 : data.indexOf('>', closeIndex) + 1;
 				const textEndPos = closeIndex === -1 || closeTagEnd === 0 ? dataEndPos : closeIndex;
 
-				if (element_should_be_ignore(tagName)) {
+				if (element_should_be_ignore(normalizedTagName)) {
 					const text = data.substring(tagEndPos, textEndPos);
 					if (text.length > 0) {
 						currentParent.appendChild(new TextNode(text, null, createRange(tagEndPos, textEndPos)));
@@ -1500,7 +1523,7 @@ export function parse(data: string, options = {} as Partial<Options>) {
 		// keep their content as text, and template contents are inert in browsers. Dropping them
 		// here would reparent text that may contain markup into a context where
 		// it is parsed as live HTML, so they are kept and implicitly closed.
-		if (last && kElementsKeptAtEOF.test(last.rawTagName)) {
+		if (last && kElementsKeptAtEOF.has(options.lowerCaseTagName ? last.rawTagName : last.rawTagName.toLowerCase())) {
 			continue;
 		}
 		if (last.parentNode && last.parentNode.parentNode) {

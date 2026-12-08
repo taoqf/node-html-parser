@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.0.16](https://github.com/taoqf/node-html-parser/compare/v9.0.15...v9.0.16) (2026-12-08)
+
+
+### Bug Fixes
+
+* close an open p before block elements, as the HTML spec does ([9e7e6b5](https://github.com/taoqf/node-html-parser/commit/9e7e6b5a0e3a4c9fef420c452a03fc70f05c6639))
+* enhance raw-text and RCDATA parsing for unclosed elements and regex handling ([f529cce](https://github.com/taoqf/node-html-parser/commit/f529cce8fab498b464ec7d946b76f5f19994e421))
+* keep unclosed template/math/svg/frameset at end of input ([8d1ee7b](https://github.com/taoqf/node-html-parser/commit/8d1ee7b61a2f9dd5c1ff311171dc04b85f12add1))
+* parse raw-text/RCDATA element content as text ([c677f19](https://github.com/taoqf/node-html-parser/commit/c677f19217136a3b6b8471ad9c1d4015b1e7197f))
+* update import path for node-html-parser in benchmark test ([e176a0c](https://github.com/taoqf/node-html-parser/commit/e176a0cf5148b9291abd27adb936dfb62ff0fd5e))
+
 ### [9.0.15](https://github.com/taoqf/node-html-parser/compare/v9.0.14...v9.0.15) (2026-12-07)
 
 

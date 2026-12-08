@@ -1225,6 +1225,7 @@ export interface Options {
 }
 
 const frameflag = 'documentfragmentcontainer';
+const kElementsKeptAtEOF = /^(?:plaintext|textarea|title|iframe|xmp|noembed|noframes|script|style|noscript|template|math|svg|frameset)$/i;
 
 /**
  * Parses HTML and returns a root element
@@ -1391,7 +1392,8 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 				// followed by whitespace, `/` or `>`, and tag names are ASCII
 				// case-insensitive, so a plain indexOf('</name>') misses forms like
 				// `</title\n>` or `</TITLE>`.
-				const closePattern = new RegExp(`</${tagName}(?=[\\s/>])`, 'ig');
+				const escapedTagName = tagName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+				const closePattern = new RegExp(`</${escapedTagName}(?=[\\s/>])`, 'ig');
 				closePattern.lastIndex = markupPattern.lastIndex;
 				const closeMatch = closePattern.exec(data);
 				const closeIndex = closeMatch ? closeMatch.index : -1;
@@ -1400,7 +1402,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 
 				if (element_should_be_ignore(tagName)) {
 					const text = data.substring(tagEndPos, textEndPos);
-					if (text.length > 0 && /\S/.test(text)) {
+					if (text.length > 0) {
 						currentParent.appendChild(new TextNode(text, null, createRange(tagEndPos, textEndPos)));
 					}
 				}
@@ -1498,7 +1500,7 @@ export function parse(data: string, options = {} as Partial<Options>) {
 		// keep their content as text, and template contents are inert in browsers. Dropping them
 		// here would reparent text that may contain markup into a context where
 		// it is parsed as live HTML, so they are kept and implicitly closed.
-		if (last && /^(plaintext|textarea|title|iframe|xmp|noembed|noframes|script|style|noscript|template|math|svg|frameset)$/i.test(last.rawTagName ?? '')) {
+		if (last && kElementsKeptAtEOF.test(last.rawTagName)) {
 			continue;
 		}
 		if (last.parentNode && last.parentNode.parentNode) {

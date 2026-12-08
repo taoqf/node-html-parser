@@ -20,6 +20,19 @@ describe('raw-text and RCDATA elements', function () {
 		should.not.exist(root.querySelector('textarea b'));
 		root.querySelector('textarea').text.should.eql('user typed <b>hi</b>');
 	});
+	it('preserves whitespace-only RCDATA content', function () {
+		const content = ' \n\t ';
+		for (const tag of ['textarea', 'title']) {
+			const root = parse(`<${tag}>${content}</${tag}>`);
+			root.querySelector(tag).text.should.eql(content);
+		}
+	});
+	it('does not interpret regex metacharacters in a custom block-text tag name', function () {
+		const root = parse('<x.foo>before</xZfoo>tail</x.foo>', {
+			blockTextElements: { 'x.foo': true },
+		});
+		root.firstChild.text.should.eql('before</xZfoo>tail');
+	});
 	it('matches end tags followed by whitespace before ">"', function () {
 		const root = parse('<div><title>test</title\n><p>test</p></div>');
 		root.querySelector('title').text.should.eql('test');

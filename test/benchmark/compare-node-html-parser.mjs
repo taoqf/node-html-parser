@@ -1,4 +1,4 @@
-import node_html_parser from '@test/root';
+import node_html_parser from '../../dist/index.cjs';
 import benchmark from 'htmlparser-benchmark';
 
 // const { parse } = node_html_parser;

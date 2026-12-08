@@ -1225,6 +1225,48 @@ export interface Options {
 }
 
 const frameflag = 'documentfragmentcontainer';
+const kDefaultBlockTextElements = /^(?:script|noscript|style|pre|textarea|title|iframe|xmp|noembed|noframes)$/i;
+const kPlaintextElement = /^plaintext$/i;
+const kWhitespace = /^\s$/;
+const kElementsKeptAtEOF = new Set([
+	'plaintext',
+	'textarea',
+	'title',
+	'iframe',
+	'xmp',
+	'noembed',
+	'noframes',
+	'script',
+	'style',
+	'noscript',
+	'template',
+	'math',
+	'svg',
+	'frameset',
+]);
+
+function findBlockTextClose(data: string, tagName: string, start: number) {
+	let closeIndex = data.indexOf('</', start);
+	while (closeIndex !== -1) {
+		let offset = 0;
+		while (offset < tagName.length) {
+			let charCode = data.charCodeAt(closeIndex + 2 + offset);
+			if (charCode >= 0x41 && charCode <= 0x5a) charCode += 0x20;
+			if (charCode !== tagName.charCodeAt(offset)) break;
+			offset++;
+		}
+		const delimiter = data.charAt(closeIndex + 2 + tagName.length);
+		if (offset === tagName.length && (delimiter === '/' || delimiter === '>' || kWhitespace.test(delimiter))) {
+			return closeIndex;
+		}
+		closeIndex = data.indexOf('</', closeIndex + 2);
+	}
+	return -1;
+}
+
+function escapeRegExp(value: string) {
+	return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 /**
  * Parses HTML and returns a root element
@@ -1236,22 +1278,20 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 	const voidTag = new VoidTag(options?.voidTag?.closingSlash, options?.voidTag?.tags);
 	const hasCDATA = data.includes('<![CDATA[');
 	const markupPattern = hasCDATA ? kMarkupPatternWithCDATA : kMarkupPattern;
-	const elements = options.blockTextElements || {
-		script: true,
-		noscript: true,
-		style: true,
-		pre: true,
-	};
-	const element_names = Object.keys(elements);
-	const kBlockTextElements = element_names.map((it) => new RegExp(`^${it}$`, 'i'));
-	const kIgnoreElements = element_names.filter((it) => Boolean(elements[it])).map((it) => new RegExp(`^${it}$`, 'i'));
+	const configuredBlockTextElements = options.blockTextElements;
+	const kBlockTextElements = configuredBlockTextElements ?
+		new RegExp(`^(?:${Object.keys(configuredBlockTextElements).map(escapeRegExp).join('|')})$`, 'i') :
+		kDefaultBlockTextElements;
+	const kIgnoreElements = configuredBlockTextElements ?
+		new Set(Object.keys(configuredBlockTextElements).filter((tag) => configuredBlockTextElements[tag]).map((tag) => tag.toLowerCase())) :
+		undefined;
 
 	function element_should_be_ignore(tag: string) {
-		return kIgnoreElements.some((it) => it.test(tag));
+		return !kIgnoreElements || kIgnoreElements.has(tag);
 	}
 
 	function is_block_text_element(tag: string) {
-		return kBlockTextElements.some((it) => it.test(tag));
+		return kBlockTextElements.test(tag);
 	}
 
 	const createRange = (startPos: number, endPos: number): [number, number] => [startPos - frameFlagOffset, endPos - frameFlagOffset];
@@ -1265,7 +1305,6 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 	// https://github.com/taoqf/node-html-parser/issues/38
 	data = `<${frameflag}>${data}</${frameflag}>`;
 	const { lowerCaseTagName, fixNestedATags } = options;
-	let lowerCasedData: string | undefined;
 
 	const dataEndPos = data.length - (frameflag.length + 3);
 	const frameFlagOffset = frameflag.length + 2;
@@ -1370,30 +1409,31 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 			currentParent = currentParent.appendChild(element);
 			stack.push(currentParent);
 
-			if (is_block_text_element(tagName)) {
-				// Find closing tag
-				const closeMarkup = `</${tagName}>`;
-				let closeIndex: number;
-				if (lowerCaseTagName) {
-					// Lower-case the whole document once, not once per block text element
-					if (lowerCasedData === undefined) lowerCasedData = data.toLocaleLowerCase();
-					closeIndex = lowerCasedData.indexOf(closeMarkup, markupPattern.lastIndex);
-				} else {
-					closeIndex = data.indexOf(closeMarkup, markupPattern.lastIndex);
+			// plaintext has no end tag: per the HTML standard everything after its
+			// start tag up to end-of-input is raw text, never markup.
+			if (kPlaintextElement.test(tagName)) {
+				const text = data.substring(tagEndPos, dataEndPos);
+				if (text.length > 0) {
+					currentParent.appendChild(new TextNode(text, null, createRange(tagEndPos, dataEndPos)));
 				}
-				const textEndPos = closeIndex === -1 ? dataEndPos : closeIndex;
+				lastTextPos = markupPattern.lastIndex = data.length + 1;
+			} else if (is_block_text_element(tagName)) {
+				const normalizedTagName = lowerCaseTagName ? tagName : tagName.toLowerCase();
+				const closeIndex = findBlockTextClose(data, normalizedTagName, markupPattern.lastIndex);
+				const closeTagEnd = closeIndex === -1 ? -1 : data.indexOf('>', closeIndex) + 1;
+				const textEndPos = closeIndex === -1 || closeTagEnd === 0 ? dataEndPos : closeIndex;
 
-				if (element_should_be_ignore(tagName)) {
+				if (element_should_be_ignore(normalizedTagName)) {
 					const text = data.substring(tagEndPos, textEndPos);
-					if (text.length > 0 && /\S/.test(text)) {
+					if (text.length > 0) {
 						currentParent.appendChild(new TextNode(text, null, createRange(tagEndPos, textEndPos)));
 					}
 				}
 
-				if (closeIndex === -1) {
+				if (closeIndex === -1 || closeTagEnd === 0) {
 					lastTextPos = markupPattern.lastIndex = data.length + 1;
 				} else {
-					lastTextPos = markupPattern.lastIndex = closeIndex + closeMarkup.length;
+					lastTextPos = markupPattern.lastIndex = closeTagEnd;
 					// Cause to be treated as self-closing, because no close found
 					leadingSlash = '/';
 				}
@@ -1479,6 +1519,13 @@ export function parse(data: string, options = {} as Partial<Options>) {
 		// Handle each error elements.
 		const last = stack.pop();
 		const oneBefore = arr_back(stack);
+		// plaintext ends at end-of-input by definition, raw-text/RCDATA elements
+		// keep their content as text, and template contents are inert in browsers. Dropping them
+		// here would reparent text that may contain markup into a context where
+		// it is parsed as live HTML, so they are kept and implicitly closed.
+		if (last && kElementsKeptAtEOF.has(options.lowerCaseTagName ? last.rawTagName : last.rawTagName.toLowerCase())) {
+			continue;
+		}
 		if (last.parentNode && last.parentNode.parentNode) {
 			if (last.parentNode === oneBefore && last.tagName === oneBefore.tagName) {
 				// Pair error case <h3> <h3> handle : Fixes to <h3> </h3>

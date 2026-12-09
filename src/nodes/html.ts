@@ -717,22 +717,6 @@ export default class HTMLElement extends Node {
 		const mapChild = new Map<Node, Node>();
 		let el = this as Node;
 		let old = null as Node;
-		function findOne(test: (v: HTMLElement) => boolean, elems: Node[]) {
-			let elem = null as HTMLElement | null;
-
-			for (let i = 0, l = elems.length; i < l && !elem; i++) {
-				const el = elems[i];
-				if (test(el as HTMLElement)) {
-					elem = el as HTMLElement;
-				} else {
-					const child = mapChild.get(el);
-					if (child) {
-						elem = findOne(test, [child]);
-					}
-				}
-			}
-			return elem;
-		}
 		while (el) {
 			mapChild.set(el, old);
 			old = el;
@@ -750,10 +734,6 @@ export default class HTMLElement extends Node {
 					},
 					getSiblings(node: Node) {
 						return [node];
-					},
-					findOne,
-					findAll(): HTMLElement[] {
-						return [];
 					},
 				},
 			});

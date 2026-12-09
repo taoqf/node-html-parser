@@ -151,11 +151,20 @@ class DOMTokenList {
 	public remove(c: string) {
 		this._set.delete(c) && this._afterUpdate(this); // eslint-disable-line @typescript-eslint/no-unused-expressions
 	}
-	public toggle(c: string) {
+	/**
+	 * Toggle c, or only add it (force true) or only remove it (force false).
+	 * Returns true if c is present afterwards.
+	 */
+	public toggle(c: string, force?: boolean): boolean {
 		this._validate(c);
-		if (this._set.has(c)) this._set.delete(c);
-		else this._set.add(c);
-		this._afterUpdate(this);
+		const has = this._set.has(c);
+		const add = force === undefined ? !has : force;
+		if (add !== has) {
+			if (add) this._set.add(c);
+			else this._set.delete(c);
+			this._afterUpdate(this);
+		}
+		return add;
 	}
 	public contains(c: string): boolean {
 		return this._set.has(c);

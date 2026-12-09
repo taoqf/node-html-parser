@@ -746,7 +746,7 @@ export default class HTMLElement extends Node {
 					...Matcher,
 					getChildren(node: Node) {
 						const child = mapChild.get(node);
-						return child && [child];
+						return child ? [child] : [];
 					},
 					getSiblings(node: Node) {
 						return [node];

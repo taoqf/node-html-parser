@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.0.17](https://github.com/taoqf/node-html-parser/compare/v9.0.16...v9.0.17) (2026-12-09)
+
+
+### Bug Fixes
+
+* classList.toggle accepts force and returns whether the class is present ([4803902](https://github.com/taoqf/node-html-parser/commit/48039027f73ebc305aaae75dcc6c06d885418793))
+
 ### [9.0.16](https://github.com/taoqf/node-html-parser/compare/v9.0.15...v9.0.16) (2026-12-08)
 
 

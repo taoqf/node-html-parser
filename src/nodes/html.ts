@@ -118,6 +118,9 @@ class DOMTokenList {
 	private _set: Set<string>;
 	private _afterUpdate: (t: DOMTokenList) => void;
 	private _validate(c: string) {
+		if (c === '') {
+			throw new Error('DOMException in DOMTokenList.add: The token provided must not be empty.');
+		}
 		if (/\s/.test(c)) {
 			throw new Error(
 				`DOMException in DOMTokenList.add: The token '${c}' contains HTML space characters, which are not valid in tokens.`
@@ -128,9 +131,10 @@ class DOMTokenList {
 		this._set = new Set(valuesInit);
 		this._afterUpdate = afterUpdate;
 	}
-	public add(c: string) {
-		this._validate(c);
-		this._set.add(c);
+	public add(...tokens: string[]) {
+		// Validate every token first so an invalid one leaves the list unchanged
+		tokens.forEach((c) => this._validate(c));
+		tokens.forEach((c) => this._set.add(c));
 		this._afterUpdate(this);
 	}
 	/**
@@ -148,8 +152,12 @@ class DOMTokenList {
 		}
 		this._afterUpdate(this);
 	}
-	public remove(c: string) {
-		this._set.delete(c) && this._afterUpdate(this); // eslint-disable-line @typescript-eslint/no-unused-expressions
+	public remove(...tokens: string[]) {
+		let removed = false;
+		for (const c of tokens) {
+			if (this._set.delete(c)) removed = true;
+		}
+		if (removed) this._afterUpdate(this);
 	}
 	/**
 	 * Toggle c, or only add it (force true) or only remove it (force false).

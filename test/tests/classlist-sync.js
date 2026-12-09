@@ -67,4 +67,21 @@ describe('classList', function () {
 		div.classList.toggle('foo', false).should.eql(false);
 		div.getAttribute('class').should.eql('bar');
 	});
+	it('add() and remove() take several class names', function () {
+		const div = parse('<div class="foo"></div>').firstChild;
+		div.classList.add('bar', 'baz', 'foo');
+		div.classList.value.should.eql(['foo', 'bar', 'baz']);
+		div.getAttribute('class').should.eql('foo bar baz');
+		div.classList.remove('foo', 'baz', 'missing');
+		div.classList.value.should.eql(['bar']);
+		div.toString().should.eql('<div class="bar"></div>');
+	});
+	it('add() rejects an empty or spaced class name without changing the list', function () {
+		const div = parse('<div class="foo"></div>').firstChild;
+		(() => div.classList.add('')).should.throw();
+		(() => div.classList.add('bar', 'b az')).should.throw();
+		(() => div.classList.toggle('')).should.throw();
+		div.classList.value.should.eql(['foo']);
+		div.getAttribute('class').should.eql('foo');
+	});
 });

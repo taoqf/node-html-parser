@@ -291,17 +291,17 @@ Replace current element with other node(s).
 
 ### classList
 
-#### classList.add
+#### classList.add(...classNames: string[])
 
-Add class name.
+Add one or more class names. Throws if a class name is empty or contains whitespace.
 
 #### classList.replace(old: string, new: string)
 
 Replace class name with another one, keeping its position.
 
-#### classList.remove()
+#### classList.remove(...classNames: string[])
 
-Remove class name.
+Remove one or more class names.
 
 #### classList.toggle(className: string, force?: boolean): boolean
 

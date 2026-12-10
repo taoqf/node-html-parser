@@ -1177,6 +1177,10 @@ const kElementsClosedByOpening = {
 	OPTION: { option: true, optgroup: true, OPTION: true, OPTGROUP: true },
 	optgroup: { optgroup: true, OPTGROUP: true },
 	OPTGROUP: { optgroup: true, OPTGROUP: true },
+	rt: { rt: true, rp: true, RT: true, RP: true },
+	RT: { rt: true, rp: true, RT: true, RP: true },
+	rp: { rt: true, rp: true, RT: true, RP: true },
+	RP: { rt: true, rp: true, RT: true, RP: true },
 } as Record<string, Record<string, boolean>>;
 const kElementsClosedByClosing = {
 	li: { ul: true, ol: true, UL: true, OL: true },
@@ -1208,6 +1212,10 @@ const kElementsClosedByClosing = {
 	OPTION: { select: true, optgroup: true, datalist: true, SELECT: true, OPTGROUP: true, DATALIST: true },
 	optgroup: { select: true, SELECT: true },
 	OPTGROUP: { select: true, SELECT: true },
+	rt: { ruby: true, RUBY: true },
+	RT: { ruby: true, RUBY: true },
+	rp: { ruby: true, RUBY: true },
+	RP: { ruby: true, RUBY: true },
 } as Record<string, Record<string, boolean>>;
 const kElementsClosedByClosingExcept = {
 	p: { a: true, audio: true, del: true, ins: true, map: true, noscript: true, video: true },

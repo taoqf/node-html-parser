@@ -1434,7 +1434,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 					currentParent.appendChild(new TextNode(text, null, createRange(tagEndPos, dataEndPos)));
 				}
 				lastTextPos = markupPattern.lastIndex = data.length + 1;
-			} else if (is_block_text_element(tagName)) {
+			} else if (!closingSlash && is_block_text_element(tagName)) {
 				const normalizedTagName = lowerCaseTagName ? tagName : tagName.toLowerCase();
 				const closeIndex = findBlockTextClose(data, normalizedTagName, markupPattern.lastIndex);
 				const closeTagEnd = closeIndex === -1 ? -1 : data.indexOf('>', closeIndex) + 1;

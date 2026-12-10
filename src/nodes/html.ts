@@ -812,7 +812,8 @@ export default class HTMLElement extends Node {
 		}
 		const attrs = {} as RawAttributes;
 		if (this.rawAttrs) {
-			const re = /([_a-zA-Z()[\]#@$.?:][a-zA-Z0-9-._:()[\]#]*)(?:\s*=\s*((?:'[^']*')|(?:"[^"]*")|\S+))?/g;
+			// Names and unquoted values end at ASCII whitespace; a name also ends at `/`, `>` or `=` and may be a lone `=` (WHATWG HTML 13.2.5.32-38)
+			const re = /(=[^\t\n\f\r />=]*|[^\t\n\f\r />=]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*((?:'[^']*')|(?:"[^"]*")|[^\t\n\f\r ]*))?/g;
 			let match: RegExpExecArray;
 			while ((match = re.exec(this.rawAttrs))) {
 				const key = match[1];
@@ -1127,7 +1128,7 @@ const kUnquotedAttributeValueAtEnd = /(?:^|\s)[^\s"'<>=\/]+\s*=\s*[^\s"'<>`]+$/;
 // Quick check before walking the attributes
 const kIdOrClassPattern = /(?:^|\s)(?:id|class)\s*=/i;
 // Walks the attributes one by one, like rawAttributes, so `id=` inside another value is skipped
-const kAttributePattern = /([_a-zA-Z()[\]#@$.?:][a-zA-Z0-9-._:()[\]#]*)(?:\s*=\s*((?:'[^']*')|(?:"[^"]*")|\S+))?/g;
+const kAttributePattern = /(=[^\t\n\f\r />=]*|[^\t\n\f\r />=]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*((?:'[^']*')|(?:"[^"]*")|[^\t\n\f\r ]*))?/g;
 // A p element's end tag may be omitted before these (HTML spec, "optional tags").
 // table is left out: without a doctype (quirks mode) a table stays inside the p.
 const kClosesParagraph = {

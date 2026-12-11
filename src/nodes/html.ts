@@ -121,7 +121,7 @@ class DOMTokenList {
 		if (c === '') {
 			throw new Error('DOMException in DOMTokenList.add: The token provided must not be empty.');
 		}
-		if (/\s/.test(c)) {
+		if (/[\t\n\f\r ]/.test(c)) {
 			throw new Error(
 				`DOMException in DOMTokenList.add: The token '${c}' contains HTML space characters, which are not valid in tokens.`
 			);
@@ -198,8 +198,9 @@ class DOMTokenList {
 	}
 }
 
+// Class names are separated by ASCII whitespace only (DOM Standard, ordered set parser)
 function splitClassNames(value: string) {
-	return value.split(/\s+/).filter(Boolean);
+	return value.split(/[\t\n\f\r ]+/).filter(Boolean);
 }
 
 /**
@@ -1123,12 +1124,24 @@ export default class HTMLElement extends Node {
 const kMarkupPattern = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][-.:0-9_a-zA-Z@\xB7\xC0-\xD6\xD8-\xF6\u00F8-\u03A1\u03A3-\u03D9\u03DB-\u03EF\u03F7-\u03FF\u0400-\u04FF\u0500-\u052F\u1D00-\u1D2B\u1D6B-\u1D77\u1D79-\u1D9A\u1E00-\u1E9B\u1F00-\u1F15\u1F18-\u1F1D\u1F20-\u1F45\u1F48-\u1F4D\u1F50-\u1F57\u1F59\u1F5B\u1F5D\u1F5F-\u1F7D\u1F80-\u1FB4\u1FB6-\u1FBC\u1FBE\u1FC2-\u1FC4\u1FC6-\u1FCC\u1FD0-\u1FD3\u1FD6-\u1FDB\u1FE0-\u1FEC\u1FF2-\u1FF4\u1FF6-\u1FFC\u2126\u212A-\u212B\u2132\u214E\u2160-\u2188\u2C60-\u2C7F\uA722-\uA787\uA78B-\uA78E\uA790-\uA7AD\uA7B0-\uA7B7\uA7F7-\uA7FF\uAB30-\uAB5A\uAB5C-\uAB5F\uAB64-\uAB65\uFB00-\uFB06\uFB13-\uFB17\uFF21-\uFF3A\uFF41-\uFF5A\x37F-\u1FFF\u200C-\u200D\u203F-\u2040\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD]*)((?:\s+[^>]*?(?:(?:'[^']*')|(?:"[^"]*"))?)*)\s*(\/?)>/gu;
 const kMarkupPatternWithCDATA = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<(\/?)([a-zA-Z][-.:0-9_a-zA-Z@\xB7\xC0-\xD6\xD8-\xF6\u00F8-\u03A1\u03A3-\u03D9\u03DB-\u03EF\u03F7-\u03FF\u0400-\u04FF\u0500-\u052F\u1D00-\u1D2B\u1D6B-\u1D77\u1D79-\u1D9A\u1E00-\u1E9B\u1F00-\u1F15\u1F18-\u1F1D\u1F20-\u1F45\u1F48-\u1F4D\u1F50-\u1F57\u1F59\u1F5B\u1F5D\u1F5F-\u1F7D\u1F80-\u1FB4\u1FB6-\u1FBC\u1FBE\u1FC2-\u1FC4\u1FC6-\u1FCC\u1FD0-\u1FD3\u1FD6-\u1FDB\u1FE0-\u1FEC\u1FF2-\u1FF4\u1FF6-\u1FFC\u2126\u212A-\u212B\u2132\u214E\u2160-\u2188\u2C60-\u2C7F\uA722-\uA787\uA78B-\uA78E\uA790-\uA7AD\uA7B0-\uA7B7\uA7F7-\uA7FF\uAB30-\uAB5A\uAB5C-\uAB5F\uAB64-\uAB65\uFB00-\uFB06\uFB13-\uFB17\uFF21-\uFF3A\uFF41-\uFF5A\x37F-\u1FFF\u200C-\u200D\u203F-\u2040\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD]*)((?:\s+[^>]*?(?:(?:'[^']*')|(?:"[^"]*"))?)*)\s*(\/?)>/gu;
 // const kMarkupPattern = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][-.:0-9_a-zA-Z]*)((?:\s+[^>]*?(?:(?:'[^']*')|(?:"[^"]*"))?)*)\s*(\/?)>/g;
-// Matches when the last attribute in a tag has an unquoted value (`name=value`, with nothing after it)
-const kUnquotedAttributeValueAtEnd = /(?:^|\s)[^\s"'<>=\/]+\s*=\s*[^\s"'<>`]+$/;
 // Quick check before walking the attributes
 const kIdOrClassPattern = /(?:^|\s)(?:id|class)\s*=/i;
 // Walks the attributes one by one, like rawAttributes, so `id=` inside another value is skipped
 const kAttributePattern = /(=[^\t\n\f\r />=]*|[^\t\n\f\r />=]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*((?:'[^']*')|(?:"[^"]*")|[^\t\n\f\r ]*))?/g;
+
+/**
+ * True when the last attribute has an unquoted value, possibly empty, that runs to the end,
+ * so a `/` right after it belongs to the value (WHATWG HTML 13.2.5.35 and 13.2.5.38).
+ * Walks the attributes like rawAttributes, so names, values and whitespace follow the same rules.
+ */
+function endsWithUnquotedValue(attributes: string) {
+	let last: RegExpExecArray | null = null;
+	for (let attMatch; (attMatch = kAttributePattern.exec(attributes));) last = attMatch;
+	if (!last || last.index + last[0].length !== attributes.length) return false;
+	const val = last[2];
+	return val !== undefined && val[0] !== `'` && val[0] !== `"`;
+}
+
 // A p element's end tag may be omitted before these (HTML spec, "optional tags").
 // table is left out: without a doctype (quirks mode) a table stays inside the p.
 const kClosesParagraph = {
@@ -1340,7 +1353,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 		// `<a href=/foo/>` the trailing slash belongs to the value, not to the tag.
 		// Void elements are left alone: they never have content, so `<img src=a.png/>`
 		// keeps being read leniently as a self-closed tag with `src="a.png"`.
-		if (closingSlash && !leadingSlash && kUnquotedAttributeValueAtEnd.test(attributes) && !voidTag.isVoidElement(tagName)) {
+		if (closingSlash && !leadingSlash && !voidTag.isVoidElement(tagName) && endsWithUnquotedValue(attributes)) {
 			attributes += closingSlash;
 			closingSlash = '';
 		}

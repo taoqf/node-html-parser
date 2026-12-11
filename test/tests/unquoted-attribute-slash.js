@@ -60,4 +60,55 @@ describe('unquoted attribute value ending with a slash', function () {
 		img.childNodes.length.should.eql(0);
 		root.querySelector('p').text.should.eql('after');
 	});
+
+	it('reads the last attribute with the same name and whitespace rules as the attributes', function () {
+		[
+			['<div ==x/>text</div>', '=', 'x/'],
+			['<div a"b=x/>text</div>', 'a"b', 'x/'],
+			['<div a=b\u00A0c/>text</div>', 'a', 'b\u00A0c/'],
+			['<div a=x\u00A0/>text</div>', 'a', 'x\u00A0/'],
+			['<div a\u00A0=x/>text</div>', 'a\u00A0', 'x/'],
+			['<div a=x`/>text</div>', 'a', 'x`/'],
+			["<div a=x'/>text</div>", 'a', "x'/"],
+			['<div a=x"/>text</div>', 'a', 'x"/'],
+			['<div a/b=x/>text</div>', 'b', 'x/']
+		].forEach(function ([html, name, value]) {
+			const root = parse(html);
+			const div = root.firstChild;
+			div.getAttribute(name).should.eql(value);
+			div.text.should.eql('text');
+			root.toString().should.eql(html);
+		});
+	});
+
+	it('keeps the slash when the value is empty, as the tokenizer reads it as the value', function () {
+		['<div a=/>text</div>', '<div a= />text</div>'].forEach(function (html) {
+			const div = parse(html).firstChild;
+			div.getAttribute('a').should.eql('/');
+			div.text.should.eql('text');
+		});
+	});
+
+	it('works for id and class values with a no-break space', function () {
+		const div = parse('<div id=a\u00A0b class=c\u00A0d/>text</div>').firstChild;
+		div.id.should.eql('a\u00A0b');
+		div.classList.value.should.eql(['c\u00A0d/']);
+		div.text.should.eql('text');
+	});
+
+	it('is unchanged when a quoted value only looks like name=value', function () {
+		['<div title="x b=y"/>text', "<div title='x b=y'/>text"].forEach(function (html) {
+			const div = parse(html).firstChild;
+			div.getAttribute('title').should.eql('x b=y');
+			div.childNodes.length.should.eql(0);
+		});
+	});
+
+	it('leaves void elements lenient when the value has a no-break space', function () {
+		const root = parse('<p><img src=a\u00A0b/>after</p>');
+		const img = root.querySelector('img');
+		img.getAttribute('src').should.eql('a\u00A0b');
+		img.childNodes.length.should.eql(0);
+		root.querySelector('p').text.should.eql('after');
+	});
 });

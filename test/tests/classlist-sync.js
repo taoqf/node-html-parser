@@ -84,4 +84,31 @@ describe('classList', function () {
 		div.classList.value.should.eql(['foo']);
 		div.getAttribute('class').should.eql('foo');
 	});
+	// The class attribute is split on ASCII whitespace only: https://dom.spec.whatwg.org/#concept-ordered-set-parser
+	it('splits class names on ASCII whitespace only', function () {
+		const div = parse('<div class="a\u00A0b c\u3000d\te\u000Bf"></div>').firstChild;
+		div.classList.value.should.eql(['a\u00A0b', 'c\u3000d', 'e\u000Bf']);
+		div.classList.add('g');
+		div.getAttribute('class').should.eql('a\u00A0b c\u3000d e\u000Bf g');
+		div.setAttribute('class', 'v\u2003w\nx\fy\rz');
+		div.classList.value.should.eql(['v\u2003w', 'x', 'y', 'z']);
+	});
+	it('keeps an unquoted class value with a no-break space as one class', function () {
+		const div = parse('<div class=a\u00A0b></div>').firstChild;
+		div.classList.value.should.eql(['a\u00A0b']);
+		div.classList.add('c');
+		div.getAttribute('class').should.eql('a\u00A0b c');
+	});
+	it('takes class names with non-ASCII whitespace and rejects ASCII whitespace', function () {
+		const div = parse('<div class="a\u00A0b"></div>').firstChild;
+		div.classList.contains('a\u00A0b').should.eql(true);
+		div.classList.toggle('a\u00A0b').should.eql(false);
+		div.classList.add('c\u00A0d', 'g\u000Bh\u2003i');
+		div.classList.replace('c\u00A0d', 'e\u3000f');
+		div.getAttribute('class').should.eql('e\u3000f g\u000Bh\u2003i');
+		['x\ty', 'x\ny', 'x\fy', 'x\ry', 'x y'].forEach(function (name) {
+			(() => div.classList.add(name)).should.throw();
+		});
+		div.classList.value.should.eql(['e\u3000f', 'g\u000Bh\u2003i']);
+	});
 });

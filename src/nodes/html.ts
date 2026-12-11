@@ -296,9 +296,11 @@ export default class HTMLElement extends Node {
 	 * @param {HTMLElement} node     node to remove
 	 */
 	public removeChild(node: Node) {
-		this.childNodes = this.childNodes.filter((child) => {
-			return child !== node;
-		});
+		const children = this.childNodes;
+		this.childNodes = children.filter((child) => child !== node);
+		if (this.childNodes.length !== children.length && node.parentNode === this) {
+			node.parentNode = null;
+		}
 		return this;
 	}
 	/**

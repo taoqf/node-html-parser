@@ -1284,6 +1284,21 @@ const kElementsKeptAtEOF = new Set([
 	'frameset',
 ]);
 
+function matchesTagName(openTag: string | null, tagName: string) {
+	if (openTag === tagName) return true;
+	if (!openTag || openTag.length !== tagName.length) return false;
+
+	for (let i = 0; i < tagName.length; i++) {
+		const open = openTag.charCodeAt(i);
+		const close = tagName.charCodeAt(i);
+		const lowerOpen = open | 32;
+		if (open !== close && (lowerOpen !== (close | 32) || lowerOpen < 97 || lowerOpen > 122)) {
+			return false;
+		}
+	}
+	return true;
+}
+
 function findBlockTextClose(data: string, tagName: string, start: number) {
 	let closeIndex = data.indexOf('</', start);
 	while (closeIndex !== -1) {
@@ -1483,7 +1498,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 		if (leadingSlash || closingSlash || voidTag.isVoidElement(tagName)) {
 			while (true) {
 				if (noNestedTagIndex != null && (tagName === 'a' || tagName === 'A')) noNestedTagIndex = undefined;
-				if (currentParent.rawTagName === tagName) {
+				if (matchesTagName(currentParent.rawTagName, tagName)) {
 					// Update range end for closed tag
 					(<[number, number]>currentParent.range)[1] = createRange(-1, Math.max(lastTextPos, tagEndPos))[1];
 					stack.pop();
@@ -1525,7 +1540,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
             // If tag was opened, close all nested tags
             let i;
             for (i = stack.length - 2; i >= 0; i--) {
-              if (stack[i].rawTagName === tagName) break;
+              if (matchesTagName(stack[i].rawTagName, tagName)) break;
             }
             if (i >= 0) {
               while (stack.length > i) {

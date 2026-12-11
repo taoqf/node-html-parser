@@ -293,7 +293,7 @@ Replace current element with other node(s).
 
 #### classList.add(...classNames: string[])
 
-Add one or more class names. Throws if a class name is empty or contains whitespace.
+Add one or more class names. Throws if a class name is empty or contains ASCII whitespace.
 
 #### classList.replace(old: string, new: string)
 

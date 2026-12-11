@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.0.18](https://github.com/taoqf/node-html-parser/compare/v9.0.17...v9.0.18) (2026-12-11)
+
+
+### Bug Fixes
+
+* classList.add and remove take several class names, add rejects empty ones ([de8ce0d](https://github.com/taoqf/node-html-parser/commit/de8ce0d3c9220c1b55029eef1f2411e26ed648db))
+* close rt and rp when their end tags are omitted ([afcef66](https://github.com/taoqf/node-html-parser/commit/afcef66afe2905de86eccf8f4c4a19e613aabb6d))
+* parse attribute names with any character the HTML spec allows ([2ec68f9](https://github.com/taoqf/node-html-parser/commit/2ec68f9290178064e412de10a7af07b51c20dd48))
+* split classes and find the end of a tag with the same whitespace rules ([8296144](https://github.com/taoqf/node-html-parser/commit/82961446739e4aabf234254a1902a00c6eae802e))
+
 ### [9.0.17](https://github.com/taoqf/node-html-parser/compare/v9.0.16...v9.0.17) (2026-12-09)
 
 

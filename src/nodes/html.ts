@@ -949,9 +949,8 @@ export default class HTMLElement extends Node {
 			})
 			.join(' ');
 		// Update this._id
-		if ('id' in attributes) {
-			this._id = attributes['id'];
-		}
+		const idKey = Object.keys(attributes).find((name) => name.toLowerCase() === 'id');
+		this._id = idKey ? attributes[idKey] : '';
 		this.syncClassList();
 		return this;
 	}

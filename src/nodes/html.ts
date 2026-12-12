@@ -324,13 +324,19 @@ export default class HTMLElement extends Node {
 	 * @param {HTMLElement} newNode     new node
 	 */
 	public exchangeChild(oldNode: Node, newNode: Node) {
-		const children = this.childNodes;
-		this.childNodes = children.map((child) => {
+		if (oldNode === newNode || !this.childNodes.includes(oldNode)) {
+			return this;
+		}
+		// Detach first: the new node may already be somewhere in the tree.
+		newNode.remove();
+		this.childNodes = this.childNodes.map((child) => {
 			if (child === oldNode) {
 				return newNode;
 			}
 			return child;
 		});
+		oldNode.parentNode = null;
+		newNode.parentNode = this;
 		return this;
 	}
 	public get tagName() {

@@ -492,6 +492,7 @@ export default class HTMLElement extends Node {
 
 	public replaceWith(...nodes: (string | Node)[]) {
 		const parent = this.parentNode;
+		if (!parent) return this;
 		const content = nodes
 			.map((node) => {
 				if (node instanceof Node) {
@@ -990,6 +991,7 @@ export default class HTMLElement extends Node {
 	}
 	/** Insert nodes or strings before this node. */
 	public before(...insertable: NodeInsertable[]) {
+		if (!this.parentNode) return;
 		const nodes = resolveInsertable(insertable);
 		const siblings = this.parentNode.childNodes;
 		resetParent(nodes, this.parentNode);
@@ -997,6 +999,7 @@ export default class HTMLElement extends Node {
 	}
 	/** Insert nodes or strings after this node. */
 	public after(...insertable: NodeInsertable[]) {
+		if (!this.parentNode) return;
 		const nodes = resolveInsertable(insertable);
 		const siblings = this.parentNode.childNodes;
 		resetParent(nodes, this.parentNode);

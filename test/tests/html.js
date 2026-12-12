@@ -700,8 +700,9 @@ describe('HTML Parser', function () {
 				const a = root.firstChild;
 				const b = a.firstChild;
 				a.childNodes.length.should.eql(1);
-				a.removeChild(b);
+				a.removeChild(b).should.equal(a);
 				a.childNodes.length.should.eql(0);
+				should(b.parentNode).eql(null);
 			});
 			it('should not remove child node which does not exist', function () {
 				const html = '<a><b><c></c></b></a>';
@@ -712,6 +713,7 @@ describe('HTML Parser', function () {
 				a.childNodes.length.should.eql(1);
 				a.removeChild(c);
 				a.childNodes.length.should.eql(1);
+				c.parentNode.should.equal(b);
 			});
 		});
 

@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.0.20](https://github.com/taoqf/node-html-parser/compare/v9.0.19...v9.0.20) (2026-12-12)
+
+
+### Bug Fixes
+
+* close an open p when an li, dt or dd starts ([76a1051](https://github.com/taoqf/node-html-parser/commit/76a105164a13ac66169ac02f3c351ea8009ed472))
+* closest() no longer throws on pseudo-classes that read children ([305d19d](https://github.com/taoqf/node-html-parser/commit/305d19d8778d51a0caa845a69ab5695b1e278493))
+* closest() no longer throws on pseudo-classes that read children ([44a3204](https://github.com/taoqf/node-html-parser/commit/44a3204bebffd71782ec07dee8ba1e3ae33f3c58))
+* keep css-select 5 query behavior after the css-select 7 upgrade ([8aa319f](https://github.com/taoqf/node-html-parser/commit/8aa319f2661c882cdf5a1cca1e4c8fed9e57f0e3))
+* keep the first of duplicate attributes, even when it has no value ([060e772](https://github.com/taoqf/node-html-parser/commit/060e772af9f57fb3451f2d93c0ed7d1519f620c4))
+* read id and class when no whitespace comes before them ([53390f5](https://github.com/taoqf/node-html-parser/commit/53390f59fa0b9f2e2c9fc8e9813f1707c618cdf5))
+
 ### [9.0.19](https://github.com/taoqf/node-html-parser/compare/v9.0.18...v9.0.19) (2026-12-12)
 
 ### [9.0.18](https://github.com/taoqf/node-html-parser/compare/v9.0.17...v9.0.18) (2026-12-11)

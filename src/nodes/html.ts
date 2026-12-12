@@ -1,4 +1,4 @@
-import { is, selectAll, selectOne } from 'css-select';
+import { _compileUnsafe, is, prepareContext, selectAll, selectOne } from 'css-select';
 import { decodeHTML, decodeHTMLAttribute, encode } from 'entities';
 import arr_back from '../back';
 import Matcher from '../matcher';
@@ -68,6 +68,21 @@ function textOf(el: HTMLElement): string {
 // Attribute objects are plain objects, so a name like `toString` or `constructor` is an
 // inherited member. Read only own keys (issue #340).
 const hasOwn = (obj: object, key: string) => Object.prototype.hasOwnProperty.call(obj, key);
+
+/**
+ * css-select 7 changed how some pseudo-classes match. These overrides keep the
+ * css-select 5 behavior, so the upgrade does not change query results:
+ * - :empty - css-select 7 also matches elements that contain only whitespace text.
+ * - :enabled - css-select 7 only matches form elements.
+ */
+const pseudos = {
+	empty(elem: HTMLElement) {
+		return !Matcher.getChildren(elem).some((child) => Matcher.isTag(child) || Matcher.getText(child) !== '');
+	},
+	enabled: ':not(:disabled)',
+};
+
+const selectOptions = { xmlMode: true, adapter: Matcher, pseudos };
 
 // Attribute values follow the HTML attribute rules: a legacy entity without its `;`
 // (`&copy`, `&not`) is kept as-is when an alphanumeric character or `=` follows it,
@@ -590,10 +605,7 @@ export default class HTMLElement extends Node {
 	 * @return {HTMLElement[]}  matching elements
 	 */
 	public querySelectorAll(selector: string): HTMLElement[] {
-		return selectAll(selector, this as HTMLElement, {
-			xmlMode: true,
-			adapter: Matcher,
-		});
+		return selectAll(selector, this as HTMLElement, selectOptions);
 	}
 
 	/**
@@ -602,10 +614,13 @@ export default class HTMLElement extends Node {
 	 * @return {(HTMLElement|null)}    matching node
 	 */
 	public querySelector(selector: string): HTMLElement | null {
-		return selectOne(selector, this as HTMLElement, {
-			xmlMode: true,
-			adapter: Matcher,
-		});
+		// css-select 7 only visits element nodes. Matcher.findOne visits every
+		// node, so querySelector('!--') still finds comment nodes, as it did
+		// with css-select 5. _compileUnsafe is used because compile() would
+		// add an isTag() check that rejects comment nodes.
+		const query = _compileUnsafe<Node, HTMLElement>(selector, selectOptions, this);
+		const elems = prepareContext<Node, HTMLElement>(this, Matcher, query.shouldTestNextSiblings);
+		return Matcher.findOne(query, elems);
 	}
 
 	/**
@@ -614,10 +629,7 @@ export default class HTMLElement extends Node {
 	 * @return {boolean}
 	 */
 	public matches(selector: string): boolean {
-		return is(this as HTMLElement, selector, {
-			xmlMode: true,
-			adapter: Matcher,
-		});
+		return is(this as HTMLElement, selector, selectOptions);
 	}
 
 	/**
@@ -719,22 +731,6 @@ export default class HTMLElement extends Node {
 		const mapChild = new Map<Node, Node>();
 		let el = this as Node;
 		let old = null as Node;
-		function findOne(test: (v: HTMLElement) => boolean, elems: Node[]) {
-			let elem = null as HTMLElement | null;
-
-			for (let i = 0, l = elems.length; i < l && !elem; i++) {
-				const el = elems[i];
-				if (test(el as HTMLElement)) {
-					elem = el as HTMLElement;
-				} else {
-					const child = mapChild.get(el);
-					if (child) {
-						elem = findOne(test, [child]);
-					}
-				}
-			}
-			return elem;
-		}
 		while (el) {
 			mapChild.set(el, old);
 			old = el;
@@ -743,19 +739,15 @@ export default class HTMLElement extends Node {
 		el = this; // eslint-disable-line @typescript-eslint/no-this-alias
 		while (el) {
 			const e = selectOne(selector, el, {
-				xmlMode: true,
+				...selectOptions,
 				adapter: {
 					...Matcher,
 					getChildren(node: Node) {
 						const child = mapChild.get(node);
-						return child && [child];
+						return child ? [child] : [];
 					},
 					getSiblings(node: Node) {
 						return [node];
-					},
-					findOne,
-					findAll(): HTMLElement[] {
-						return [];
 					},
 				},
 			});
@@ -817,14 +809,21 @@ export default class HTMLElement extends Node {
 		if (this.rawAttrs) {
 			// Names and unquoted values end at ASCII whitespace; a name also ends at `/`, `>` or `=` and may be a lone `=` (WHATWG HTML 13.2.5.32-38)
 			const re = /(=[^\t\n\f\r />=]*|[^\t\n\f\r />=]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*((?:'[^']*')|(?:"[^"]*")|[^\t\n\f\r ]*))?/g;
+			// Names already read, with ASCII letters in lower case
+			const names = new Set<string>();
 			let match: RegExpExecArray;
 			while ((match = re.exec(this.rawAttrs))) {
 				const key = match[1];
 				// Reject `__proto__` to prevent prototype pollution (issue #129)
 				if (key === '__proto__') continue;
+				// The first attribute with a name wins, even with an empty value or none; names compare
+				// with ASCII letters in lower case (WHATWG HTML 13.2.5.33)
+				const name = /[A-Z]/.test(key) ? key.replace(/[A-Z]+/g, (c) => c.toLowerCase()) : key;
+				if (names.has(name)) continue;
+				names.add(name);
 				let val = match[2] || null;
 				if (val && (val[0] === `'` || val[0] === `"`)) val = val.slice(1, val.length - 1);
-				attrs[key] = (hasOwn(attrs, key) && attrs[key]) || val;
+				attrs[key] = val;
 			}
 		}
 		this._rawAttrs = attrs;
@@ -1126,8 +1125,9 @@ export default class HTMLElement extends Node {
 const kMarkupPattern = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][-.:0-9_a-zA-Z@\xB7\xC0-\xD6\xD8-\xF6\u00F8-\u03A1\u03A3-\u03D9\u03DB-\u03EF\u03F7-\u03FF\u0400-\u04FF\u0500-\u052F\u1D00-\u1D2B\u1D6B-\u1D77\u1D79-\u1D9A\u1E00-\u1E9B\u1F00-\u1F15\u1F18-\u1F1D\u1F20-\u1F45\u1F48-\u1F4D\u1F50-\u1F57\u1F59\u1F5B\u1F5D\u1F5F-\u1F7D\u1F80-\u1FB4\u1FB6-\u1FBC\u1FBE\u1FC2-\u1FC4\u1FC6-\u1FCC\u1FD0-\u1FD3\u1FD6-\u1FDB\u1FE0-\u1FEC\u1FF2-\u1FF4\u1FF6-\u1FFC\u2126\u212A-\u212B\u2132\u214E\u2160-\u2188\u2C60-\u2C7F\uA722-\uA787\uA78B-\uA78E\uA790-\uA7AD\uA7B0-\uA7B7\uA7F7-\uA7FF\uAB30-\uAB5A\uAB5C-\uAB5F\uAB64-\uAB65\uFB00-\uFB06\uFB13-\uFB17\uFF21-\uFF3A\uFF41-\uFF5A\x37F-\u1FFF\u200C-\u200D\u203F-\u2040\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD]*)((?:\s+[^>]*?(?:(?:'[^']*')|(?:"[^"]*"))?)*)\s*(\/?)>/gu;
 const kMarkupPatternWithCDATA = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<(\/?)([a-zA-Z][-.:0-9_a-zA-Z@\xB7\xC0-\xD6\xD8-\xF6\u00F8-\u03A1\u03A3-\u03D9\u03DB-\u03EF\u03F7-\u03FF\u0400-\u04FF\u0500-\u052F\u1D00-\u1D2B\u1D6B-\u1D77\u1D79-\u1D9A\u1E00-\u1E9B\u1F00-\u1F15\u1F18-\u1F1D\u1F20-\u1F45\u1F48-\u1F4D\u1F50-\u1F57\u1F59\u1F5B\u1F5D\u1F5F-\u1F7D\u1F80-\u1FB4\u1FB6-\u1FBC\u1FBE\u1FC2-\u1FC4\u1FC6-\u1FCC\u1FD0-\u1FD3\u1FD6-\u1FDB\u1FE0-\u1FEC\u1FF2-\u1FF4\u1FF6-\u1FFC\u2126\u212A-\u212B\u2132\u214E\u2160-\u2188\u2C60-\u2C7F\uA722-\uA787\uA78B-\uA78E\uA790-\uA7AD\uA7B0-\uA7B7\uA7F7-\uA7FF\uAB30-\uAB5A\uAB5C-\uAB5F\uAB64-\uAB65\uFB00-\uFB06\uFB13-\uFB17\uFF21-\uFF3A\uFF41-\uFF5A\x37F-\u1FFF\u200C-\u200D\u203F-\u2040\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD]*)((?:\s+[^>]*?(?:(?:'[^']*')|(?:"[^"]*"))?)*)\s*(\/?)>/gu;
 // const kMarkupPattern = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][-.:0-9_a-zA-Z]*)((?:\s+[^>]*?(?:(?:'[^']*')|(?:"[^"]*"))?)*)\s*(\/?)>/g;
-// Quick check before walking the attributes
-const kIdOrClassPattern = /(?:^|\s)(?:id|class)\s*=/i;
+// Quick check before walking the attributes. kAttributePattern starts a name after whitespace, `/`, `>`
+// or right after a quoted value, as in `a="x"class=y` and `/id=y` (WHATWG HTML 13.2.5.39 and 13.2.5.40)
+const kIdOrClassPattern = /(?:^|[\s"'/>])(?:id|class)\s*=/i;
 // Walks the attributes one by one, like rawAttributes, so `id=` inside another value is skipped
 const kAttributePattern = /(=[^\t\n\f\r />=]*|[^\t\n\f\r />=]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*((?:'[^']*')|(?:"[^"]*")|[^\t\n\f\r ]*))?/g;
 
@@ -1146,6 +1146,7 @@ function endsWithUnquotedValue(attributes: string) {
 
 // A p element's end tag may be omitted before these (HTML spec, "optional tags").
 // table is left out: without a doctype (quirks mode) a table stays inside the p.
+// li, dt and dd are not in that list, but their start tags close an open p too (HTML spec, "in body").
 const kClosesParagraph = {
 	address: true, article: true, aside: true, blockquote: true, details: true, dialog: true, div: true, dl: true,
 	fieldset: true, figcaption: true, figure: true, footer: true, form: true, h1: true, h2: true, h3: true, h4: true,
@@ -1154,6 +1155,7 @@ const kClosesParagraph = {
 	DETAILS: true, DIALOG: true, DIV: true, DL: true, FIELDSET: true, FIGCAPTION: true, FIGURE: true, FOOTER: true,
 	FORM: true, H1: true, H2: true, H3: true, H4: true, H5: true, H6: true, HEADER: true, HGROUP: true, HR: true,
 	MAIN: true, MENU: true, NAV: true, OL: true, P: true, PRE: true, SEARCH: true, SECTION: true, UL: true,
+	li: true, dt: true, dd: true, LI: true, DT: true, DD: true,
 };
 const kElementsClosedByOpening = {
 	li: { li: true, LI: true },

@@ -809,14 +809,21 @@ export default class HTMLElement extends Node {
 		if (this.rawAttrs) {
 			// Names and unquoted values end at ASCII whitespace; a name also ends at `/`, `>` or `=` and may be a lone `=` (WHATWG HTML 13.2.5.32-38)
 			const re = /(=[^\t\n\f\r />=]*|[^\t\n\f\r />=]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*((?:'[^']*')|(?:"[^"]*")|[^\t\n\f\r ]*))?/g;
+			// Names already read, with ASCII letters in lower case
+			const names = new Set<string>();
 			let match: RegExpExecArray;
 			while ((match = re.exec(this.rawAttrs))) {
 				const key = match[1];
 				// Reject `__proto__` to prevent prototype pollution (issue #129)
 				if (key === '__proto__') continue;
+				// The first attribute with a name wins, even with an empty value or none; names compare
+				// with ASCII letters in lower case (WHATWG HTML 13.2.5.33)
+				const name = /[A-Z]/.test(key) ? key.replace(/[A-Z]+/g, (c) => c.toLowerCase()) : key;
+				if (names.has(name)) continue;
+				names.add(name);
 				let val = match[2] || null;
 				if (val && (val[0] === `'` || val[0] === `"`)) val = val.slice(1, val.length - 1);
-				attrs[key] = (hasOwn(attrs, key) && attrs[key]) || val;
+				attrs[key] = val;
 			}
 		}
 		this._rawAttrs = attrs;

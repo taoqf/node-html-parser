@@ -61,7 +61,7 @@
 		"registry": "https://registry.npmjs.org"
 	},
 	"dependencies": {
-		"css-select": "^5.1.0",
+		"css-select": "^7.0.0",
 		"entities": "^8.0.0"
 	},
 	"devDependencies": {

@@ -1,4 +1,4 @@
-import { is, selectAll, selectOne } from 'css-select';
+import { _compileUnsafe, is, prepareContext, selectAll, selectOne } from 'css-select';
 import { decodeHTML, decodeHTMLAttribute, encode } from 'entities';
 import arr_back from '../back';
 import Matcher from '../matcher';
@@ -68,6 +68,21 @@ function textOf(el: HTMLElement): string {
 // Attribute objects are plain objects, so a name like `toString` or `constructor` is an
 // inherited member. Read only own keys (issue #340).
 const hasOwn = (obj: object, key: string) => Object.prototype.hasOwnProperty.call(obj, key);
+
+/**
+ * css-select 7 changed how some pseudo-classes match. These overrides keep the
+ * css-select 5 behavior, so the upgrade does not change query results:
+ * - :empty - css-select 7 also matches elements that contain only whitespace text.
+ * - :enabled - css-select 7 only matches form elements.
+ */
+const pseudos = {
+	empty(elem: HTMLElement) {
+		return !Matcher.getChildren(elem).some((child) => Matcher.isTag(child) || Matcher.getText(child) !== '');
+	},
+	enabled: ':not(:disabled)',
+};
+
+const selectOptions = { xmlMode: true, adapter: Matcher, pseudos };
 
 // Attribute values follow the HTML attribute rules: a legacy entity without its `;`
 // (`&copy`, `&not`) is kept as-is when an alphanumeric character or `=` follows it,
@@ -590,10 +605,7 @@ export default class HTMLElement extends Node {
 	 * @return {HTMLElement[]}  matching elements
 	 */
 	public querySelectorAll(selector: string): HTMLElement[] {
-		return selectAll(selector, this as HTMLElement, {
-			xmlMode: true,
-			adapter: Matcher,
-		});
+		return selectAll(selector, this as HTMLElement, selectOptions);
 	}
 
 	/**
@@ -602,10 +614,13 @@ export default class HTMLElement extends Node {
 	 * @return {(HTMLElement|null)}    matching node
 	 */
 	public querySelector(selector: string): HTMLElement | null {
-		return selectOne(selector, this as HTMLElement, {
-			xmlMode: true,
-			adapter: Matcher,
-		});
+		// css-select 7 only visits element nodes. Matcher.findOne visits every
+		// node, so querySelector('!--') still finds comment nodes, as it did
+		// with css-select 5. _compileUnsafe is used because compile() would
+		// add an isTag() check that rejects comment nodes.
+		const query = _compileUnsafe<Node, HTMLElement>(selector, selectOptions, this);
+		const elems = prepareContext<Node, HTMLElement>(this, Matcher, query.shouldTestNextSiblings);
+		return Matcher.findOne(query, elems);
 	}
 
 	/**
@@ -614,10 +629,7 @@ export default class HTMLElement extends Node {
 	 * @return {boolean}
 	 */
 	public matches(selector: string): boolean {
-		return is(this as HTMLElement, selector, {
-			xmlMode: true,
-			adapter: Matcher,
-		});
+		return is(this as HTMLElement, selector, selectOptions);
 	}
 
 	/**
@@ -719,22 +731,6 @@ export default class HTMLElement extends Node {
 		const mapChild = new Map<Node, Node>();
 		let el = this as Node;
 		let old = null as Node;
-		function findOne(test: (v: HTMLElement) => boolean, elems: Node[]) {
-			let elem = null as HTMLElement | null;
-
-			for (let i = 0, l = elems.length; i < l && !elem; i++) {
-				const el = elems[i];
-				if (test(el as HTMLElement)) {
-					elem = el as HTMLElement;
-				} else {
-					const child = mapChild.get(el);
-					if (child) {
-						elem = findOne(test, [child]);
-					}
-				}
-			}
-			return elem;
-		}
 		while (el) {
 			mapChild.set(el, old);
 			old = el;
@@ -743,19 +739,15 @@ export default class HTMLElement extends Node {
 		el = this; // eslint-disable-line @typescript-eslint/no-this-alias
 		while (el) {
 			const e = selectOne(selector, el, {
-				xmlMode: true,
+				...selectOptions,
 				adapter: {
 					...Matcher,
 					getChildren(node: Node) {
 						const child = mapChild.get(node);
-						return child && [child];
+						return child ? [child] : [];
 					},
 					getSiblings(node: Node) {
 						return [node];
-					},
-					findOne,
-					findAll(): HTMLElement[] {
-						return [];
 					},
 				},
 			});

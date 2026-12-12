@@ -1235,6 +1235,19 @@ const kElementsClosedByClosing = {
 	rp: { ruby: true, RUBY: true },
 	RP: { ruby: true, RUBY: true },
 } as Record<string, Record<string, boolean>>;
+// These end tags generate implied end tags (HTML spec, "in body"), which closes the open li, dt, dd and p
+// elements above the block they end. The spec first checks that the block is in scope; here the block must be
+// the element right below those li, dt, dd and p elements, which keeps the check constant time.
+const kBlockEndTags = {
+	address: true, article: true, aside: true, blockquote: true, button: true, center: true, details: true,
+	dialog: true, dir: true, div: true, dl: true, fieldset: true, figcaption: true, figure: true, footer: true,
+	header: true, hgroup: true, listing: true, main: true, menu: true, nav: true, ol: true, pre: true, search: true,
+	section: true, select: true, summary: true, ul: true, ADDRESS: true, ARTICLE: true, ASIDE: true, BLOCKQUOTE: true,
+	BUTTON: true, CENTER: true, DETAILS: true, DIALOG: true, DIR: true, DIV: true, DL: true, FIELDSET: true,
+	FIGCAPTION: true, FIGURE: true, FOOTER: true, HEADER: true, HGROUP: true, LISTING: true, MAIN: true, MENU: true,
+	NAV: true, OL: true, PRE: true, SEARCH: true, SECTION: true, SELECT: true, SUMMARY: true, UL: true,
+} as Record<string, boolean>;
+const kClosedByBlockEndTags = { LI: true, DT: true, DD: true, P: true } as Record<string, boolean>;
 const kElementsClosedByClosingExcept = {
 	p: { a: true, audio: true, del: true, ins: true, map: true, noscript: true, video: true },
 } as Record<string, Record<string, boolean>>;
@@ -1342,6 +1355,8 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 
 	let currentParent = root;
 	const stack = [root];
+	// For each open element, the index of the closest element below it that is not an li, dt, dd or p
+	const blockBelow = [0];
 	let lastTextPos = -1;
 	let noNestedTagIndex: undefined | number = undefined;
 	let match: RegExpExecArray;
@@ -1451,6 +1466,8 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 			// Initialize range (end position updated later for closed tags)
 			currentParent = currentParent.appendChild(element);
 			stack.push(currentParent);
+			const below = stack.length - 2;
+			blockBelow[below + 1] = kClosedByBlockEndTags[stack[below].tagName] ? blockBelow[below] : below;
 
 			// plaintext has no end tag: per the HTML standard everything after its
 			// start tag up to end-of-input is raw text, never markup.
@@ -1498,6 +1515,14 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 					// Trying to close current tag, and move on
 					if (kElementsClosedByClosing[parentTagName]) {
 						if (kElementsClosedByClosing[parentTagName][tagName]) {
+							stack.pop();
+							currentParent = arr_back(stack);
+							continue;
+						}
+					}
+					if (kClosedByBlockEndTags[parentTagName] && kBlockEndTags[tagName]) {
+						const block = blockBelow[stack.length - 1];
+						if (stack[block].rawTagName === tagName) {
 							stack.pop();
 							currentParent = arr_back(stack);
 							continue;

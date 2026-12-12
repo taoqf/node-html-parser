@@ -1147,6 +1147,7 @@ function endsWithUnquotedValue(attributes: string) {
 // A p element's end tag may be omitted before these (HTML spec, "optional tags").
 // table is left out: without a doctype (quirks mode) a table stays inside the p.
 // li, dt and dd are not in that list, but their start tags close an open p too (HTML spec, "in body").
+// So do center, dir, listing, plaintext, summary and xmp. xmp and plaintext still keep their content as text.
 const kClosesParagraph = {
 	address: true, article: true, aside: true, blockquote: true, details: true, dialog: true, div: true, dl: true,
 	fieldset: true, figcaption: true, figure: true, footer: true, form: true, h1: true, h2: true, h3: true, h4: true,
@@ -1156,6 +1157,8 @@ const kClosesParagraph = {
 	FORM: true, H1: true, H2: true, H3: true, H4: true, H5: true, H6: true, HEADER: true, HGROUP: true, HR: true,
 	MAIN: true, MENU: true, NAV: true, OL: true, P: true, PRE: true, SEARCH: true, SECTION: true, UL: true,
 	li: true, dt: true, dd: true, LI: true, DT: true, DD: true,
+	center: true, dir: true, listing: true, plaintext: true, summary: true, xmp: true,
+	CENTER: true, DIR: true, LISTING: true, PLAINTEXT: true, SUMMARY: true, XMP: true,
 };
 const kElementsClosedByOpening = {
 	li: { li: true, LI: true },

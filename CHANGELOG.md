@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.0.21](https://github.com/taoqf/node-html-parser/compare/v9.0.20...v9.0.21) (2026-12-13)
+
+
+### Bug Fixes
+
+* close an open heading when a heading of another level starts ([6162a60](https://github.com/taoqf/node-html-parser/commit/6162a6031702269da36e6d460b87ac5203ef08b5))
+* close an open p when a center, dir, listing, plaintext, summary or xmp starts ([275ef82](https://github.com/taoqf/node-html-parser/commit/275ef82cfd7ad54ac8d273984287325ff6bd396c))
+* keep script and style content as raw text when it is set ([ec3000c](https://github.com/taoqf/node-html-parser/commit/ec3000c24b65acc36d25068d118702b8e89f005e))
+
 ### [9.0.20](https://github.com/taoqf/node-html-parser/compare/v9.0.19...v9.0.20) (2026-12-12)
 
 

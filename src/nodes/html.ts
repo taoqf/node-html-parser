@@ -469,7 +469,7 @@ export default class HTMLElement extends Node {
 	}
 
 	public set innerHTML(content: string) {
-		const r = parse(content, this._parseOptions);
+		const r = parseContent(this, content, this._parseOptions);
 		const nodes = r.childNodes.length ? r.childNodes : [new TextNode(content, this)];
 		resetParent(nodes, this);
 		resetParent(this.childNodes, null);
@@ -481,7 +481,7 @@ export default class HTMLElement extends Node {
 			content = [content];
 		} else if (typeof content == 'string') {
 			options = { ...this._parseOptions, ...options };
-			const r = parse(content, options);
+			const r = parseContent(this, content, options);
 			content = r.childNodes.length ? r.childNodes : [new TextNode(r.innerHTML, this)];
 		}
 		resetParent(this.childNodes, null);
@@ -960,7 +960,8 @@ export default class HTMLElement extends Node {
 		if (arguments.length < 2) {
 			throw new Error('2 arguments required');
 		}
-		const p = parse(html, this._parseOptions);
+		const inside = where === 'afterbegin' || where === 'beforeend';
+		const p = inside ? parseContent(this, html, this._parseOptions) : parse(html, this._parseOptions);
 		if (where === 'afterend') {
 			this.after(...p.childNodes);
 		} else if (where === 'afterbegin') {
@@ -1621,6 +1622,20 @@ export function parse(data: string, options = {} as Partial<Options>) {
 	// 		node.parentNode = null;
 	// 	}
 	// });
+	return root;
+}
+
+/**
+ * Parses content that is set on an element. As when parsing a document, the content
+ * of script and style is raw text, unless blockTextElements leaves the element out.
+ */
+function parseContent(el: HTMLElement, content: string, options: Partial<Options>) {
+	const blockTextTags = options.blockTextElements && Object.keys(options.blockTextElements);
+	if (!isRawTextElement(el) || (blockTextTags && !blockTextTags.some((tag) => tag.toLowerCase() === el.localName))) {
+		return parse(content, options);
+	}
+	const root = new HTMLElement(null, {});
+	if (content) root.append(content);
 	return root;
 }
 

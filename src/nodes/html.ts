@@ -1168,6 +1168,8 @@ const kClosesParagraph = {
 const kClosesHeading = {
 	h1: true, h2: true, h3: true, h4: true, h5: true, h6: true, H1: true, H2: true, H3: true, H4: true, H5: true, H6: true,
 };
+// Tag names are looked up in these tables with hasOwn(), so a name such as constructor or toString does not
+// match a property inherited from Object.prototype. Upper-cased names (tagName) never match one.
 const kElementsClosedByOpening = {
 	li: { li: true, LI: true },
 	LI: { li: true, LI: true },
@@ -1451,7 +1453,10 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 
 			if (!closingSlash && !options.preserveTagNesting) {
 				// One opening tag can end a cell, its row, and its table section.
-				while (kElementsClosedByOpening[currentParent.rawTagName as IRawTagName]?.[tagName]) {
+				while (
+					hasOwn(kElementsClosedByOpening, currentParent.rawTagName) &&
+					hasOwn(kElementsClosedByOpening[currentParent.rawTagName as IRawTagName], tagName)
+				) {
 					stack.pop();
 					currentParent = arr_back(stack);
 				}
@@ -1523,7 +1528,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 					const parentTagName = currentParent.tagName as 'LI' | 'A' | 'B' | 'I' | 'P' | 'TD' | 'TH';
 					// Trying to close current tag, and move on
 					if (kElementsClosedByClosing[parentTagName]) {
-						if (kElementsClosedByClosing[parentTagName][tagName]) {
+						if (hasOwn(kElementsClosedByClosing[parentTagName], tagName)) {
 							stack.pop();
 							currentParent = arr_back(stack);
 							continue;
@@ -1533,7 +1538,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 						currentParent.rawTagName ?
 							currentParent.rawTagName.toLowerCase() :
 							'';
-					if (kElementsClosedByClosingExcept[openTag]) {
+					if (hasOwn(kElementsClosedByClosingExcept, openTag)) {
 						const closingTag = tagName.toLowerCase();
 						if (stack.length > 1) {
 							const possibleContainer = stack[stack.length - 2];
@@ -1541,7 +1546,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 								possibleContainer &&
 								possibleContainer.rawTagName &&
 								possibleContainer.rawTagName.toLowerCase() === closingTag &&
-								!kElementsClosedByClosingExcept[openTag][closingTag]
+								!hasOwn(kElementsClosedByClosingExcept[openTag], closingTag)
 							) {
 								// Update range end for closed tag
 								(<[number, number]>currentParent.range)[1] = createRange(-1, Math.max(lastTextPos, tagEndPos))[1];

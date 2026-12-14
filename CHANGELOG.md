@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.0.22](https://github.com/taoqf/node-html-parser/compare/v9.0.21...v9.0.22) (2026-12-14)
+
+
+### Bug Fixes
+
+* clear the id when setAttributes() gets none ([6d05308](https://github.com/taoqf/node-html-parser/commit/6d053087d5e2a845341ea7fe501d638a6dfd7d56)), closes [#370](https://github.com/taoqf/node-html-parser/issues/370)
+* end comments where the HTML spec does and stop rescanning unclosed ones ([ccdd2c6](https://github.com/taoqf/node-html-parser/commit/ccdd2c6c3e9acf74d9f897eaed26e89b037298ef))
+* update the parents in exchangeChild() ([421bb1f](https://github.com/taoqf/node-html-parser/commit/421bb1ffb4717e3861d433d434fb06f9afc3fcdd)), closes [#369](https://github.com/taoqf/node-html-parser/issues/369)
+
 ### [9.0.21](https://github.com/taoqf/node-html-parser/compare/v9.0.20...v9.0.21) (2026-12-13)
 
 

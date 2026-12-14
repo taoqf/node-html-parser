@@ -65,4 +65,14 @@ describe('raw-text and RCDATA elements', function () {
 			should.exist(root.querySelector(tag));
 		}
 	});
+	it('treats a self-closed raw-text element as empty and keeps parsing the markup after it', function () {
+		const root = parse('<body>\n<title/>\n<div class="C "><span class="N">text</span></div>\n</body>');
+		root.querySelector('title').childNodes.length.should.eql(0);
+		root.querySelectorAll('.C > .N').map((el) => el.rawText).should.eql(['text']);
+		for (const tag of ['textarea', 'iframe', 'xmp', 'noembed', 'noframes', 'script', 'style']) {
+			const el = parse(`<div><${tag}/><p>x</p></div>`);
+			el.querySelector(tag).childNodes.length.should.eql(0);
+			el.querySelector('div > p').text.should.eql('x');
+		}
+	});
 });

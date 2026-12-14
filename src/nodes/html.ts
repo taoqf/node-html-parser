@@ -1319,6 +1319,16 @@ function matchesTagName(openTag: string | null, tagName: string) {
 	return true;
 }
 
+/**
+ * True when an end tag also ends the parent of the open element on top of the stack because the end tags of
+ * that parent, and of any element between it and the element the end tag names, are omitted, as in `<li><p>a</ul>`
+ */
+function endsOmittedParents(stack: HTMLElement[], tagName: string) {
+	let i = stack.length - 2;
+	while (i > 0 && kElementsClosedByClosing[stack[i].tagName]?.[tagName]) i--;
+	return i > 0 && matchesTagName(stack[i].rawTagName, tagName);
+}
+
 function findBlockTextClose(data: string, tagName: string, start: number) {
 	let closeIndex = data.indexOf('</', start);
 	while (closeIndex !== -1) {
@@ -1557,7 +1567,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 							if (
 								possibleContainer &&
 								possibleContainer.rawTagName &&
-								possibleContainer.rawTagName.toLowerCase() === closingTag &&
+								(possibleContainer.rawTagName.toLowerCase() === closingTag || endsOmittedParents(stack, tagName)) &&
 								!kElementsClosedByClosingExcept[openTag][closingTag]
 							) {
 								// Update range end for closed tag

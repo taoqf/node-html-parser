@@ -485,10 +485,13 @@ export default class HTMLElement extends Node {
 	public set_content(content: string | Node | Node[], options = {} as Partial<Options>) {
 		if (content instanceof Node) {
 			content = [content];
+			detach(content);
 		} else if (typeof content == 'string') {
 			options = { ...this._parseOptions, ...options };
 			const r = parseContent(this, content, options);
 			content = r.childNodes.length ? r.childNodes : [new TextNode(r.innerHTML, this)];
+		} else {
+			detach(content);
 		}
 		resetParent(this.childNodes, null);
 		resetParent(content, this);
@@ -510,6 +513,8 @@ export default class HTMLElement extends Node {
 				return [];
 			})
 			.flat();
+		// Detach first: the new nodes may already be somewhere in the tree.
+		detach(nodes.filter((node): node is Node => node instanceof Node && node !== this));
 		const idx = parent.childNodes.findIndex((child) => {
 			return child === this;
 		});
@@ -1679,6 +1684,18 @@ function resolveInsertable(insertable: NodeInsertable[]): Node[] {
 		val.remove();
 		return val;
 	});
+}
+
+/**
+ * Removes nodes from their parents, in one pass per parent.
+ */
+function detach(nodes: Node[]) {
+	const moved = new Set(nodes);
+	const parents = new Set(nodes.map((node) => node.parentNode));
+	for (const parent of parents) {
+		if (parent) parent.childNodes = parent.childNodes.filter((child) => !moved.has(child));
+	}
+	resetParent(nodes, null);
 }
 
 function resetParent(nodes: Node[], parent: HTMLElement) {

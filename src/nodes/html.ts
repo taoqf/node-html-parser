@@ -1,4 +1,4 @@
-import { _compileUnsafe, is, prepareContext, selectAll, selectOne } from 'css-select';
+import { _compileUnsafe, compile, is, prepareContext, selectAll } from 'css-select';
 import { decodeHTML, decodeHTMLAttribute, encode } from 'entities';
 import arr_back from '../back';
 import Matcher from '../matcher';
@@ -735,32 +735,12 @@ export default class HTMLElement extends Node {
 	 * @returns {HTMLElement | null} the element with the given id or null if not found
 	 */
 	public closest(selector: string): HTMLElement | null {
-		const mapChild = new Map<Node, Node>();
-		let el = this as Node;
-		let old = null as Node;
+		// Compiled once and tested against the real tree, so siblings and children count as in matches()
+		const query = compile<Node, HTMLElement>(selector, selectOptions);
+		let el = this as HTMLElement | null; // eslint-disable-line @typescript-eslint/no-this-alias
 		while (el) {
-			mapChild.set(el, old);
-			old = el;
-			el = el.parentNode;
-		}
-		el = this; // eslint-disable-line @typescript-eslint/no-this-alias
-		while (el) {
-			const e = selectOne(selector, el, {
-				...selectOptions,
-				adapter: {
-					...Matcher,
-					getChildren(node: Node) {
-						const child = mapChild.get(node);
-						return child ? [child] : [];
-					},
-					getSiblings(node: Node) {
-						return [node];
-					},
-				},
-			});
-			if (e) {
-				return e;
-			}
+			// The root of a parsed document has no tag name and is never a match, even inside another tree
+			if (el.rawTagName && query(el)) return el;
 			el = el.parentNode;
 		}
 		return null;

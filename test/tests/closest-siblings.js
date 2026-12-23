@@ -80,5 +80,14 @@ describe('closest() with selectors that look at siblings or children', function 
 		const li = parse(html).querySelectorAll('li')[1].remove();
 		li.closest('li').should.equal(li);
 		(li.closest('ul') === null).should.eql(true);
+		// It has no siblings, so it is the first, the last and the only child
+		for (const selector of ['li:first-child', 'li:last-child', 'li:only-child', 'li:first-of-type', 'li:last-of-type', 'li:nth-child(1)']) {
+			li.matches(selector).should.eql(true, selector);
+			li.querySelector('b').closest(selector).should.equal(li);
+		}
+		for (const selector of ['li:nth-child(2)', 'li + li', 'li ~ li']) {
+			li.matches(selector).should.eql(false, selector);
+			(li.closest(selector) === null).should.eql(true, selector);
+		}
 	});
 });

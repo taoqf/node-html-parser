@@ -736,7 +736,7 @@ export default class HTMLElement extends Node {
 	 */
 	public closest(selector: string): HTMLElement | null {
 		// Compiled once and tested against the real tree, so siblings and children count as in matches().
-		// `:scope` is this element. Without relativeSelector: false, giving it would limit every selector to its descendants.
+		// Passing this element makes it `:scope`; without relativeSelector: false, that would limit every selector to its descendants.
 		const query = compile<Node, HTMLElement>(selector, { ...selectOptions, relativeSelector: false }, this);
 		let el = this as HTMLElement | null; // eslint-disable-line @typescript-eslint/no-this-alias
 		while (el) {

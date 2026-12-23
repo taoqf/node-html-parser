@@ -86,8 +86,9 @@ function existsOne(test: (elem: HTMLElement) => boolean, elems: Node[]): boolean
 
 function getSiblings(node: Node) {
 	const parent = getParent(node);
-	// An element without a parent is its own only sibling: css-select looks for it in this list
-	return parent ? getChildren(parent) : [node];
+	if (parent) return getChildren(parent);
+	// A detached element is its own only sibling, but the nameless parse root isn't a child.
+	return isTag(node) && node.rawTagName ? [node] : [];
 }
 
 function hasAttrib(elem: HTMLElement, name: string) {

@@ -53,6 +53,29 @@ describe('closest() with selectors that look at siblings or children', function 
 		(b.closest(':not(b, p, div)') === null).should.eql(true);
 	});
 
+	it('takes :scope as the element it is called on', function () {
+		const root = parse(html);
+		const b = root.querySelector('b');
+		b.closest(':scope').should.equal(b);
+		b.closest(':not(:scope)').should.equal(b.parentNode);
+		b.closest('li:has(> i):not(:scope)').should.equal(b.parentNode);
+		(b.closest(':scope > b') === null).should.eql(true);
+		// Also at the top level, and below the top of a detached tree
+		const top = parse('<b></b>').firstChild;
+		top.closest(':scope').should.equal(top);
+		(top.closest(':scope > b') === null).should.eql(true);
+		const li = b.parentNode.remove();
+		b.closest(':scope').should.equal(b);
+		(b.closest(':scope > b') === null).should.eql(true);
+		b.closest('li').should.equal(li);
+	});
+
+	it('refuses a selector that starts with a combinator, as browsers do', function () {
+		const b = parse(html).querySelector('b');
+		(() => b.closest('> li')).should.throw(/relative selector/i);
+		b.closest('section:has(> h2)').rawTagName.should.eql('section');
+	});
+
 	it('works on a detached element', function () {
 		const li = parse(html).querySelectorAll('li')[1].remove();
 		li.closest('li').should.equal(li);

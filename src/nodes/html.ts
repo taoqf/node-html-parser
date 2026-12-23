@@ -735,8 +735,9 @@ export default class HTMLElement extends Node {
 	 * @returns {HTMLElement | null} the element with the given id or null if not found
 	 */
 	public closest(selector: string): HTMLElement | null {
-		// Compiled once and tested against the real tree, so siblings and children count as in matches()
-		const query = compile<Node, HTMLElement>(selector, selectOptions);
+		// Compiled once and tested against the real tree, so siblings and children count as in matches().
+		// `:scope` is this element. Without relativeSelector: false, giving it would limit every selector to its descendants.
+		const query = compile<Node, HTMLElement>(selector, { ...selectOptions, relativeSelector: false }, this);
 		let el = this as HTMLElement | null; // eslint-disable-line @typescript-eslint/no-this-alias
 		while (el) {
 			// The root of a parsed document has no tag name and is never a match, even inside another tree

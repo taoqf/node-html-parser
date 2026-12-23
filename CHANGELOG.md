@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.0.23](https://github.com/taoqf/node-html-parser/compare/v9.0.22...v9.0.23) (2026-12-23)
+
+
+### Bug Fixes
+
+* an element without a parent is its own first and last child ([70e6d83](https://github.com/taoqf/node-html-parser/commit/70e6d831d55e11b4cee5509e01c2750cb0c13649))
+* let closest() see siblings and all children ([8da9403](https://github.com/taoqf/node-html-parser/commit/8da940321ce5bd64535d4ae4335a1089c945e2ec))
+* move nodes that replaceWith() and set_content() put in the tree ([0e07e0c](https://github.com/taoqf/node-html-parser/commit/0e07e0c7477d2eb1faaf58f5aa50f6b5dbd91016))
+* take :scope in closest() as the element it is called on ([ae3ddf2](https://github.com/taoqf/node-html-parser/commit/ae3ddf20f892fee87933942cd5ada91945874819))
+
 ### [9.0.22](https://github.com/taoqf/node-html-parser/compare/v9.0.21...v9.0.22) (2026-12-14)
 
 

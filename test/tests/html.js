@@ -494,6 +494,19 @@ describe('HTML Parser', function () {
 				parseHTML('<div>hello <b>w</b> <i>x</i></div>').structuredText.should.eql('hello w x');
 				parseHTML('<p>x</p>\n<span>y</span> <span>z</span>').structuredText.should.eql('x\ny z');
 			});
+
+			it('should put header cells on their own line, as td cells are', function () {
+				parseHTML('<table><tr><th>Name</th><th>Age</th></tr><tr><td>Ann</td><td>5</td></tr></table>')
+					.structuredText.should.eql('Name\nAge\nAnn\n5');
+				parseHTML('<TABLE><TR><TH>Name</TH><TH>Age</TH></TR></TABLE>').structuredText.should.eql('Name\nAge');
+			});
+
+			it('should put summary, legend, option and center on their own line', function () {
+				parseHTML('<details><summary>More</summary>text</details>').structuredText.should.eql('More\ntext');
+				parseHTML('<fieldset><legend>Who</legend>Ann</fieldset>').structuredText.should.eql('Who\nAnn');
+				parseHTML('<select><option>a</option><option>b</option></select>').structuredText.should.eql('a\nb');
+				parseHTML('one<center>two</center>three').structuredText.should.eql('one\ntwo\nthree');
+			});
 		});
 		describe('#set_content', function () {
 			it('set content string', function () {

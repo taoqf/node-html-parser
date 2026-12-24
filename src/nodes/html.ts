@@ -583,19 +583,22 @@ export default class HTMLElement extends Node {
 	 * @return {HTMLElement} pointer to this
 	 */
 	public removeWhitespace() {
-		let o = 0;
-		this.childNodes.forEach((node) => {
-			if (node.nodeType === NodeType.TEXT_NODE) {
-				if ((node as TextNode).isWhitespace) {
-					return;
+		// Whitespace is part of the content of these elements
+		if (!/^(pre|textarea)$/i.test(this.rawTagName)) {
+			let o = 0;
+			this.childNodes.forEach((node) => {
+				if (node.nodeType === NodeType.TEXT_NODE) {
+					if ((node as TextNode).isWhitespace) {
+						return;
+					}
+					node.rawText = (<TextNode>node).trimmedRawText;
+				} else if (node.nodeType === NodeType.ELEMENT_NODE) {
+					(node as HTMLElement).removeWhitespace();
 				}
-				node.rawText = (<TextNode>node).trimmedRawText;
-			} else if (node.nodeType === NodeType.ELEMENT_NODE) {
-				(node as HTMLElement).removeWhitespace();
-			}
-			this.childNodes[o++] = node;
-		});
-		this.childNodes.length = o;
+				this.childNodes[o++] = node;
+			});
+			this.childNodes.length = o;
+		}
 
 		// remove whitespace between attributes
 		const attrs = Object.keys(this.rawAttributes)

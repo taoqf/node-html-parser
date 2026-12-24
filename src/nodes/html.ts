@@ -377,8 +377,10 @@ export default class HTMLElement extends Node {
 		return textOf(this);
 	}
 	public set textContent(val: string) {
-		const content = [new TextNode(isRawTextElement(this) ? val : encode(val), this)];
-		this.childNodes = content;
+		resetParent(this.childNodes, null);
+		// As in the DOM, null and an empty string leave no text node
+		const text = String(val ?? '');
+		this.childNodes = text ? [new TextNode(isRawTextElement(this) ? text : encode(text), this)] : [];
 	}
 	/**
 	 * Get unescaped text value of current node and its children.

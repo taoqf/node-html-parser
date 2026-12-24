@@ -494,6 +494,13 @@ describe('HTML Parser', function () {
 				parseHTML('<div>hello <b>w</b> <i>x</i></div>').structuredText.should.eql('hello w x');
 				parseHTML('<p>x</p>\n<span>y</span> <span>z</span>').structuredText.should.eql('x\ny z');
 			});
+
+			it('should keep words apart when a line break is next to an inline element', function () {
+				parseHTML('<p>Read the\n<a href="/docs">docs</a>\nfirst.</p>').structuredText.should.eql('Read the docs first.');
+				parseHTML('<p>\n\t<b>one\r\n\t</b>two\n</p>').structuredText.should.eql('one two');
+				parseHTML('<p>one\n<br>\ntwo\n<b>\n</b>\nthree</p>').structuredText.should.eql('one\ntwo three');
+				parseHTML('<p>a<b>b</b>c</p>').structuredText.should.eql('abc');
+			});
 		});
 		describe('#set_content', function () {
 			it('set content string', function () {

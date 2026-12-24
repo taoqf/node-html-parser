@@ -418,12 +418,11 @@ export default class HTMLElement extends Node {
 						currentBlock.prependWhitespace = true;
 					}
 				} else {
-					let text = (<TextNode>node).trimmedText;
-					if (currentBlock.prependWhitespace) {
-						text = ` ${text}`;
-						currentBlock.prependWhitespace = false;
-					}
-					currentBlock.push(text);
+					// A line break next to an inline element separates words like a space does
+					const text = (<TextNode>node).text;
+					const prependWhitespace = currentBlock.prependWhitespace || /^\s/.test(text);
+					currentBlock.push(prependWhitespace ? ` ${text.trim()}` : text.trim());
+					currentBlock.prependWhitespace = /\s$/.test(text);
 				}
 			}
 		}

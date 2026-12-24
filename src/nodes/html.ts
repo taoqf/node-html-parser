@@ -1669,7 +1669,7 @@ function insertBeside(el: HTMLElement, insertable: NodeInsertable[], offset: 0 |
 	const moved = new Set(insertable);
 	const siblings = parent.childNodes;
 	let place = siblings.indexOf(el) + offset;
-	while (moved.has(siblings[place])) place++;
+	while (place < siblings.length && moved.has(siblings[place])) place++;
 	const next = siblings[place];
 	const nodes = resolveInsertable(insertable);
 	resetParent(nodes, parent);

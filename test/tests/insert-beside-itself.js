@@ -35,6 +35,11 @@ describe('before() and after() with the element itself', function () {
 		u.after(u, a);
 		root.toString().should.eql('<b></b><i></i><u></u><a></a>');
 	});
+	it('throws for a missing node instead of looking past the last child', function () {
+		const { u } = setup();
+		(() => u.after(undefined)).should.throw(TypeError);
+		(() => u.before(u, undefined)).should.throw(TypeError);
+	});
 	it('still moves a sibling next to the element', function () {
 		const { root, a, b, u } = setup();
 		b.before(u);

@@ -1111,7 +1111,9 @@ export default class HTMLElement extends Node {
 
 	/** Clone this Node */
 	public clone() {
-		return parse(this.toString(), this._parseOptions).firstChild;
+		const root = parse(this.toString(), this._parseOptions);
+		// The root of a parsed document has no tag name, so its clone is the new root
+		return this.rawTagName ? root.firstChild : root;
 	}
 }
 

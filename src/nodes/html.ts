@@ -935,9 +935,10 @@ export default class HTMLElement extends Node {
 		this._rawAttrsSeparator = ' ';
 		this.rawAttrs = Object.keys(attributes)
 			.map((name) => {
-				const val = attributes[name];
+				const raw = attributes[name];
+				const val = this.quoteAttribute(raw == null ? raw : String(raw));
 				if (val === 'null' || val === '""') return name;
-				return `${name}=${this.quoteAttribute(String(val))}`;
+				return `${name}=${val}`;
 			})
 			.join(' ');
 		// Update this._id

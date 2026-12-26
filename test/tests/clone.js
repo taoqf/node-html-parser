@@ -20,4 +20,14 @@ describe('clone elememt', function () {
 		const newel = comment.clone();
 		newel.toString().should.eql('<!== comment ==>');
 	});
+	it('clone root element', function () {
+		const root = parse('<!DOCTYPE html>\n<ul><li>one</li></ul>text<p>two</p>');
+		const newroot = root.clone();
+		newroot.toString().should.eql('<!DOCTYPE html>\n<ul><li>one</li></ul>text<p>two</p>');
+		newroot.querySelector('p').remove();
+		root.querySelectorAll('p').length.should.eql(1);
+	});
+	it('clone root element without children', function () {
+		parse('').clone().toString().should.eql('');
+	});
 });

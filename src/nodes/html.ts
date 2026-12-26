@@ -720,7 +720,7 @@ export default class HTMLElement extends Node {
 			}
 
 			if (child.nodeType === NodeType.ELEMENT_NODE) {
-				if (child._id === id) {
+				if (id && child._id === id) {
 					return child;
 				}
 
@@ -912,7 +912,7 @@ export default class HTMLElement extends Node {
 			.join(' ');
 		// Update this._id
 		if (/^id$/i.test(k2)) {
-			this._id = value;
+			this._id = this.getAttribute('id');
 		}
 		if (k2 === 'class') {
 			this.syncClassList();
@@ -943,8 +943,7 @@ export default class HTMLElement extends Node {
 			})
 			.join(' ');
 		// Update this._id
-		const idKey = Object.keys(attributes).find((name) => name.toLowerCase() === 'id');
-		this._id = idKey ? attributes[idKey] : '';
+		this._id = this.getAttribute('id') || '';
 		this.syncClassList();
 		return this;
 	}

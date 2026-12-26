@@ -911,7 +911,7 @@ export default class HTMLElement extends Node {
 			})
 			.join(' ');
 		// Update this._id
-		if (k2 === 'id') {
+		if (/^id$/i.test(k2)) {
 			this._id = value;
 		}
 		if (k2 === 'class') {

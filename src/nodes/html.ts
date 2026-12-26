@@ -1,5 +1,5 @@
 import { _compileUnsafe, compile, is, prepareContext, selectAll } from 'css-select';
-import { decodeHTML, decodeHTMLAttribute, encode } from 'entities';
+import { decodeHTML, decodeHTMLAttribute, encode, escapeText } from 'entities';
 import arr_back from '../back';
 import Matcher from '../matcher';
 import VoidTag from '../void-tag';
@@ -972,13 +972,13 @@ export default class HTMLElement extends Node {
 
 	/** Prepend nodes or strings to this node's children. */
 	public prepend(...insertable: NodeInsertable[]) {
-		const nodes = resolveInsertable(insertable);
+		const nodes = resolveInsertable(insertable, this);
 		resetParent(nodes, this);
 		this.childNodes.unshift(...nodes);
 	}
 	/** Append nodes or strings to this node's children. */
 	public append(...insertable: NodeInsertable[]) {
-		const nodes = resolveInsertable(insertable);
+		const nodes = resolveInsertable(insertable, this);
 		resetParent(nodes, this);
 		this.childNodes.push(...nodes);
 	}
@@ -1636,7 +1636,7 @@ function parseContent(el: HTMLElement, content: string, options: Partial<Options
 		return parse(content, options);
 	}
 	const root = new HTMLElement(null, {});
-	if (content) root.append(content);
+	if (content) root.appendChild(new TextNode(content));
 	return root;
 }
 
@@ -1654,11 +1654,12 @@ function reparentChildren(source: HTMLElement, parent: HTMLElement) {
 /**
  * Resolves a list of {@link NodeInsertable} to a list of nodes,
  * and removes nodes from any potential parent.
+ * Strings become text nodes, so they are escaped unless the parent holds raw text.
  */
-function resolveInsertable(insertable: NodeInsertable[]): Node[] {
+function resolveInsertable(insertable: NodeInsertable[], parent: HTMLElement): Node[] {
 	return insertable.map((val) => {
 		if (typeof val === 'string') {
-			return new TextNode(val);
+			return new TextNode(isRawTextElement(parent) ? val : escapeText(val));
 		}
 		val.remove();
 		return val;
@@ -1677,7 +1678,7 @@ function insertBeside(el: HTMLElement, insertable: NodeInsertable[], offset: 0 |
 	let place = siblings.indexOf(el) + offset;
 	while (place < siblings.length && moved.has(siblings[place])) place++;
 	const next = siblings[place];
-	const nodes = resolveInsertable(insertable);
+	const nodes = resolveInsertable(insertable, parent);
 	resetParent(nodes, parent);
 	// The place changes only when some of the nodes came out of this parent, which then has a new list.
 	if (parent.childNodes !== siblings) place = next ? parent.childNodes.indexOf(next) : parent.childNodes.length;

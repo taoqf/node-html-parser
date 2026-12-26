@@ -983,19 +983,11 @@ export default class HTMLElement extends Node {
 	}
 	/** Insert nodes or strings before this node. */
 	public before(...insertable: NodeInsertable[]) {
-		if (!this.parentNode) return;
-		const nodes = resolveInsertable(insertable);
-		const siblings = this.parentNode.childNodes;
-		resetParent(nodes, this.parentNode);
-		siblings.splice(siblings.indexOf(this), 0, ...nodes);
+		insertBeside(this, insertable, 0);
 	}
 	/** Insert nodes or strings after this node. */
 	public after(...insertable: NodeInsertable[]) {
-		if (!this.parentNode) return;
-		const nodes = resolveInsertable(insertable);
-		const siblings = this.parentNode.childNodes;
-		resetParent(nodes, this.parentNode);
-		siblings.splice(siblings.indexOf(this) + 1, 0, ...nodes);
+		insertBeside(this, insertable, 1);
 	}
 
 	public get nextSibling(): Node | null {
@@ -1665,6 +1657,25 @@ function resolveInsertable(insertable: NodeInsertable[]): Node[] {
 		val.remove();
 		return val;
 	});
+}
+
+/**
+ * Inserts nodes before (offset 0) or after (offset 1) an element, which may be one of them.
+ */
+function insertBeside(el: HTMLElement, insertable: NodeInsertable[], offset: 0 | 1) {
+	const parent = el.parentNode;
+	if (!parent) return;
+	// As in the DOM, the place is given by the next sibling that is not one of the nodes to insert.
+	const moved = new Set(insertable);
+	const siblings = parent.childNodes;
+	let place = siblings.indexOf(el) + offset;
+	while (place < siblings.length && moved.has(siblings[place])) place++;
+	const next = siblings[place];
+	const nodes = resolveInsertable(insertable);
+	resetParent(nodes, parent);
+	// The place changes only when some of the nodes came out of this parent, which then has a new list.
+	if (parent.childNodes !== siblings) place = next ? parent.childNodes.indexOf(next) : parent.childNodes.length;
+	parent.childNodes.splice(place, 0, ...nodes);
 }
 
 /**

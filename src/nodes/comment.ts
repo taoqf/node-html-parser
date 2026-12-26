@@ -1,3 +1,4 @@
+import { encode } from 'entities';
 import HTMLElement from './html';
 import Node from './node';
 import NodeType from './type';
@@ -22,6 +23,18 @@ export default class CommentNode extends Node {
 	 */
 	public get text() {
 		return this.rawText;
+	}
+
+	/**
+	 * A comment holds raw text, so entities are neither decoded nor encoded.
+	 */
+	public get textContent() {
+		return this.rawText;
+	}
+
+	public set textContent(val: string) {
+		// text that would end the comment early can't be written raw, so it stays escaped
+		this.rawText = /^-?>|--!?>/.test(val) ? encode(val) : val;
 	}
 
 	public toString() {

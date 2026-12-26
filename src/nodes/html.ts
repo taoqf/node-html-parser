@@ -1362,6 +1362,11 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 	const dataEndPos = data.length - (frameflag.length + 3);
 	const frameFlagOffset = frameflag.length + 2;
 
+	// An element without an end tag of its own ends at endPos: the start of the tag that closes it, or the end of the input
+	const setImpliedEnd = (el: HTMLElement, endPos: number) => {
+		(<[number, number]>el.range)[1] = createRange(-1, endPos)[1];
+	};
+
 	markupPattern.lastIndex = 0;
 	while ((match = markupPattern.exec(data))) {
 		// Note: Object destructuring here consistently tests as higher performance than array destructuring
@@ -1448,6 +1453,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 			if (!closingSlash && !options.preserveTagNesting) {
 				// One opening tag can end a cell, its row, and its table section.
 				while (kElementsClosedByOpening[currentParent.rawTagName as IRawTagName]?.[tagName]) {
+					setImpliedEnd(currentParent, tagStartPos);
 					stack.pop();
 					currentParent = arr_back(stack);
 				}
@@ -1456,14 +1462,11 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 			// Prevent nested A tags by terminating the last A and starting a new one : see issue #144
 			if (fixNestedATags && (tagName === 'a' || tagName === 'A')) {
 				if (noNestedTagIndex !== undefined) {
-					stack.splice(noNestedTagIndex);
+					stack.splice(noNestedTagIndex).forEach((el) => setImpliedEnd(el, tagStartPos));
 					currentParent = arr_back(stack);
 				}
 				noNestedTagIndex = stack.length;
 			}
-
-			const tagEndPos = markupPattern.lastIndex;
-			const tagStartPos = tagEndPos - matchLength;
 
 			const element = new HTMLElement(tagName, attrs, attributes.slice(1), null, createRange(tagStartPos, tagEndPos), voidTag, options);
 			if (attributes && attributes[0] !== ' ') {
@@ -1520,6 +1523,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 					// Trying to close current tag, and move on
 					if (kElementsClosedByClosing[parentTagName]) {
 						if (kElementsClosedByClosing[parentTagName][tagName]) {
+							setImpliedEnd(currentParent, tagStartPos);
 							stack.pop();
 							currentParent = arr_back(stack);
 							continue;
@@ -1539,8 +1543,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 								possibleContainer.rawTagName.toLowerCase() === closingTag &&
 								!kElementsClosedByClosingExcept[openTag][closingTag]
 							) {
-								// Update range end for closed tag
-								(<[number, number]>currentParent.range)[1] = createRange(-1, Math.max(lastTextPos, tagEndPos))[1];
+								setImpliedEnd(currentParent, tagStartPos);
 								stack.pop();
 								currentParent = arr_back(stack);
 								continue;
@@ -1555,8 +1558,8 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
             }
             if (i >= 0) {
               while (stack.length > i) {
-								// Update range end for closed tag
-								(<[number, number]>currentParent.range)[1] = createRange(-1, Math.max(lastTextPos, tagEndPos))[1];
+								// Only the outermost one is closed by this end tag
+								setImpliedEnd(currentParent, stack.length - 1 === i ? tagEndPos : tagStartPos);
 								stack.pop();
 								currentParent = arr_back(stack);
               }
@@ -1569,6 +1572,8 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 			}
 		}
 	}
+	// Elements that are still open end at the end of the input
+	for (let i = 1; i < stack.length; i++) setImpliedEnd(stack[i], dataEndPos);
 	return stack;
 }
 

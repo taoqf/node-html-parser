@@ -69,6 +69,12 @@ function textOf(el: HTMLElement): string {
 // inherited member. Read only own keys (issue #340).
 const hasOwn = (obj: object, key: string) => Object.prototype.hasOwnProperty.call(obj, key);
 
+function validateAttributeName(name: string) {
+	if (!name || /[\0\t\n\f\r "'<>/=]/.test(name)) {
+		throw new TypeError('Invalid attribute name');
+	}
+}
+
 /**
  * css-select 7 changed how some pseudo-classes match. These overrides keep the
  * css-select 5 behavior, so the upgrade does not change query results:
@@ -888,6 +894,7 @@ export default class HTMLElement extends Node {
 		if (arguments.length < 2) {
 			throw new Error("Failed to execute 'setAttribute' on 'Element'");
 		}
+		validateAttributeName(key);
 		const k2 = key.toLowerCase();
 		const attrs = this.rawAttributes;
 		for (const k in attrs) {
@@ -925,6 +932,8 @@ export default class HTMLElement extends Node {
 	 * @param {Attributes} attributes the new attribute set
 	 */
 	public setAttributes(attributes: Attributes) {
+		const names = Object.keys(attributes);
+		names.forEach(validateAttributeName);
 		// Invalidate current this.attributes
 		if (this._attrs) {
 			delete this._attrs;
@@ -935,7 +944,7 @@ export default class HTMLElement extends Node {
 		}
 		// Update rawString
 		this._rawAttrsSeparator = ' ';
-		this.rawAttrs = Object.keys(attributes)
+		this.rawAttrs = names
 			.map((name) => {
 				const val = attributes[name];
 				if (val === 'null' || val === '""') return name;

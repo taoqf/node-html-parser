@@ -34,3 +34,25 @@ describe('closing tags should be ASCII case insensitive', function () {
 		valid('<café>inside</CAFÉ>').should.be.false();
 	});
 });
+
+describe('void elements should be case insensitive', function () {
+	it('keeps the content that follows a void tag in mixed case', function () {
+		const input = '<div>one<Br>two<Br>three</div><p>after</p>';
+		valid(input).should.be.true();
+		const root = parse(input);
+		root.outerHTML.should.equal(input);
+		root.firstChild.childNodes.length.should.equal(5);
+	});
+
+	it('keeps the elements that follow in the head', function () {
+		const input = '<html><Head><Meta charset="utf-8"><Title>T</Title></Head><Body><p>hi</p></Body></html>';
+		const root = parse(input);
+		root.outerHTML.should.equal(input);
+		root.querySelector('body').parentNode.should.equal(root.firstChild);
+	});
+
+	it('applies to custom void tags', function () {
+		const input = '<div><MyIcon>text</div><myicon>end';
+		parse(input, { voidTag: { tags: ['myIcon'] } }).outerHTML.should.equal(input);
+	});
+});

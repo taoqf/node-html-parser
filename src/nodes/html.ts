@@ -69,6 +69,12 @@ function textOf(el: HTMLElement): string {
 // inherited member. Read only own keys (issue #340).
 const hasOwn = (obj: object, key: string) => Object.prototype.hasOwnProperty.call(obj, key);
 
+function validateAttributeName(name: string) {
+	if (!name || /[\0\t\n\f\r "'<>/=]/.test(name)) {
+		throw new TypeError('Invalid attribute name');
+	}
+}
+
 /**
  * css-select 7 changed how some pseudo-classes match. These overrides keep the
  * css-select 5 behavior, so the upgrade does not change query results:
@@ -111,8 +117,8 @@ export type NodeInsertable = Node | string;
 const Htags = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup'];
 const Dtags = ['details', 'dialog', 'dd', 'div', 'dt'];
 const Ftags = ['fieldset', 'figcaption', 'figure', 'footer', 'form'];
-const tableTags = ['table', 'td', 'tr'];
-const htmlTags = ['address', 'article', 'aside', 'blockquote', 'br', 'hr', 'li', 'main', 'nav', 'ol', 'p', 'pre', 'section', 'ul'];
+const tableTags = ['table', 'td', 'th', 'tr'];
+const htmlTags = ['address', 'article', 'aside', 'blockquote', 'br', 'center', 'hr', 'legend', 'li', 'main', 'nav', 'ol', 'option', 'p', 'pre', 'section', 'summary', 'ul'];
 const kBlockElements = new Set<string>();
 
 function addToKBlockElement(...args: string[][]) {
@@ -420,12 +426,11 @@ export default class HTMLElement extends Node {
 						currentBlock.prependWhitespace = true;
 					}
 				} else {
-					let text = (<TextNode>node).trimmedText;
-					if (currentBlock.prependWhitespace) {
-						text = ` ${text}`;
-						currentBlock.prependWhitespace = false;
-					}
-					currentBlock.push(text);
+					// A line break next to an inline element separates words like a space does
+					const text = (<TextNode>node).text;
+					const prependWhitespace = currentBlock.prependWhitespace || /^\s/.test(text);
+					currentBlock.push(prependWhitespace ? ` ${text.trim()}` : text.trim());
+					currentBlock.prependWhitespace = /\s$/.test(text);
 				}
 			}
 		}
@@ -494,6 +499,7 @@ export default class HTMLElement extends Node {
 			content = r.childNodes.length ? r.childNodes : [new TextNode(r.innerHTML, this)];
 		} else {
 			detach(content);
+			content = dedupeLast(content);
 		}
 		resetParent(this.childNodes, null);
 		resetParent(content, this);
@@ -521,7 +527,7 @@ export default class HTMLElement extends Node {
 			return child === this;
 		});
 		resetParent([this], null);
-		parent.childNodes = [...parent.childNodes.slice(0, idx), ...resetParent(content, parent), ...parent.childNodes.slice(idx + 1)];
+		parent.childNodes = [...parent.childNodes.slice(0, idx), ...resetParent(dedupeLast(content), parent), ...parent.childNodes.slice(idx + 1)];
 		return this;
 	}
 
@@ -585,19 +591,22 @@ export default class HTMLElement extends Node {
 	 * @return {HTMLElement} pointer to this
 	 */
 	public removeWhitespace() {
-		let o = 0;
-		this.childNodes.forEach((node) => {
-			if (node.nodeType === NodeType.TEXT_NODE) {
-				if ((node as TextNode).isWhitespace) {
-					return;
+		// Whitespace is part of the content of these elements
+		if (!/^(pre|textarea)$/i.test(this.rawTagName)) {
+			let o = 0;
+			this.childNodes.forEach((node) => {
+				if (node.nodeType === NodeType.TEXT_NODE) {
+					if ((node as TextNode).isWhitespace) {
+						return;
+					}
+					node.rawText = (<TextNode>node).trimmedRawText;
+				} else if (node.nodeType === NodeType.ELEMENT_NODE) {
+					(node as HTMLElement).removeWhitespace();
 				}
-				node.rawText = (<TextNode>node).trimmedRawText;
-			} else if (node.nodeType === NodeType.ELEMENT_NODE) {
-				(node as HTMLElement).removeWhitespace();
-			}
-			this.childNodes[o++] = node;
-		});
-		this.childNodes.length = o;
+				this.childNodes[o++] = node;
+			});
+			this.childNodes.length = o;
+		}
 
 		// remove whitespace between attributes
 		const attrs = Object.keys(this.rawAttributes)
@@ -888,6 +897,7 @@ export default class HTMLElement extends Node {
 		if (arguments.length < 2) {
 			throw new Error("Failed to execute 'setAttribute' on 'Element'");
 		}
+		validateAttributeName(key);
 		const k2 = key.toLowerCase();
 		const attrs = this.rawAttributes;
 		for (const k in attrs) {
@@ -925,6 +935,8 @@ export default class HTMLElement extends Node {
 	 * @param {Attributes} attributes the new attribute set
 	 */
 	public setAttributes(attributes: Attributes) {
+		const names = Object.keys(attributes);
+		names.forEach(validateAttributeName);
 		// Invalidate current this.attributes
 		if (this._attrs) {
 			delete this._attrs;
@@ -935,11 +947,12 @@ export default class HTMLElement extends Node {
 		}
 		// Update rawString
 		this._rawAttrsSeparator = ' ';
-		this.rawAttrs = Object.keys(attributes)
+		this.rawAttrs = names
 			.map((name) => {
-				const val = attributes[name];
+				const raw = attributes[name];
+				const val = this.quoteAttribute(raw == null ? raw : String(raw));
 				if (val === 'null' || val === '""') return name;
-				return `${name}=${this.quoteAttribute(String(val))}`;
+				return `${name}=${val}`;
 			})
 			.join(' ');
 		// Update this._id
@@ -1104,7 +1117,9 @@ export default class HTMLElement extends Node {
 
 	/** Clone this Node */
 	public clone() {
-		return parse(this.toString(), this._parseOptions).firstChild;
+		const root = parse(this.toString(), this._parseOptions);
+		// The root of a parsed document has no tag name, so its clone is the new root
+		return this.rawTagName ? root.firstChild : root;
 	}
 }
 
@@ -1164,6 +1179,11 @@ const kElementsClosedByOpening = {
 	TH: { td: true, th: true, tr: true, tbody: true, tfoot: true, TD: true, TH: true, TR: true, TBODY: true, TFOOT: true },
 	tr: { tr: true, tbody: true, tfoot: true, TR: true, TBODY: true, TFOOT: true },
 	TR: { tr: true, tbody: true, tfoot: true, TR: true, TBODY: true, TFOOT: true },
+	// The end tags of caption and colgroup may be omitted before the parts of the table that follow them.
+	caption: { col: true, colgroup: true, thead: true, tbody: true, tfoot: true, tr: true, td: true, th: true, COL: true, COLGROUP: true, THEAD: true, TBODY: true, TFOOT: true, TR: true, TD: true, TH: true },
+	CAPTION: { col: true, colgroup: true, thead: true, tbody: true, tfoot: true, tr: true, td: true, th: true, COL: true, COLGROUP: true, THEAD: true, TBODY: true, TFOOT: true, TR: true, TD: true, TH: true },
+	colgroup: { colgroup: true, thead: true, tbody: true, tfoot: true, tr: true, td: true, th: true, COLGROUP: true, THEAD: true, TBODY: true, TFOOT: true, TR: true, TD: true, TH: true },
+	COLGROUP: { colgroup: true, thead: true, tbody: true, tfoot: true, tr: true, td: true, th: true, COLGROUP: true, THEAD: true, TBODY: true, TFOOT: true, TR: true, TD: true, TH: true },
 	thead: { tbody: true, tfoot: true, TBODY: true, TFOOT: true },
 	THEAD: { tbody: true, tfoot: true, TBODY: true, TFOOT: true },
 	tbody: { tbody: true, tfoot: true, TBODY: true, TFOOT: true },
@@ -1211,6 +1231,12 @@ const kElementsClosedByClosing = {
 	TH: { tr: true, table: true, thead: true, tbody: true, tfoot: true, TR: true, TABLE: true, THEAD: true, TBODY: true, TFOOT: true },
 	tr: { table: true, thead: true, tbody: true, tfoot: true, TABLE: true, THEAD: true, TBODY: true, TFOOT: true },
 	TR: { table: true, thead: true, tbody: true, tfoot: true, TABLE: true, THEAD: true, TBODY: true, TFOOT: true },
+	caption: { table: true, TABLE: true },
+	CAPTION: { table: true, TABLE: true },
+	colgroup: { table: true, TABLE: true },
+	COLGROUP: { table: true, TABLE: true },
+	thead: { table: true, TABLE: true },
+	THEAD: { table: true, TABLE: true },
 	tbody: { table: true, TABLE: true },
 	TBODY: { table: true, TABLE: true },
 	tfoot: { table: true, TABLE: true },
@@ -1583,6 +1609,12 @@ export function parse(data: string, options = {} as Partial<Options>) {
 	const stack = base_parse(data, options);
 
 	const [root] = stack;
+	// Elements that were taken out, but still hold their children. The children go to the end of the
+	// first element further up that stays. Moving them up level by level would take quadratic time.
+	const dropped: HTMLElement[] = [];
+	const adoptChildrenOfDropped = (parent: HTMLElement) => {
+		while (dropped.length > 0) reparentChildren(dropped.pop(), parent);
+	};
 	while (stack.length > 1) {
 		// Handle each error elements.
 		const last = stack.pop();
@@ -1592,6 +1624,7 @@ export function parse(data: string, options = {} as Partial<Options>) {
 		// here would reparent text that may contain markup into a context where
 		// it is parsed as live HTML, so they are kept and implicitly closed.
 		if (last && kElementsKeptAtEOF.has(options.lowerCaseTagName ? last.rawTagName : last.rawTagName.toLowerCase())) {
+			adoptChildrenOfDropped(last);
 			continue;
 		}
 		if (last.parentNode && last.parentNode.parentNode) {
@@ -1600,7 +1633,7 @@ export function parse(data: string, options = {} as Partial<Options>) {
 				// this is wrong, becouse this will put the H3 outside the current right position which should be inside the current Html Element, see issue 152 for more info
 				if (options.parseNoneClosedTags !== true) {
 					oneBefore.removeChild(last);
-					reparentChildren(last, oneBefore.parentNode);
+					dropped.push(last);
 					stack.pop();
 				}
 			} else {
@@ -1609,13 +1642,15 @@ export function parse(data: string, options = {} as Partial<Options>) {
 				// eslint-disable-next-line no-lonely-if
 				if (options.parseNoneClosedTags !== true) {
 					oneBefore.removeChild(last);
-					reparentChildren(last, oneBefore);
+					dropped.push(last);
 				}
 			}
 		} else {
 			// If it's final element just skip.
+			adoptChildrenOfDropped(last);
 		}
 	}
+	adoptChildrenOfDropped(root);
 	// response.childNodes.forEach((node) => {
 	// 	if (node instanceof HTMLElement) {
 	// 		node.parentNode = null;
@@ -1653,14 +1688,28 @@ function reparentChildren(source: HTMLElement, parent: HTMLElement) {
  * Resolves a list of {@link NodeInsertable} to a list of nodes,
  * and removes nodes from any potential parent.
  */
+/** Keeps only the last occurrence of each node so one instance never appears twice in the tree. */
+function dedupeLast(nodes: Node[]): Node[] {
+	const seen = new Set<Node>();
+	const out: Node[] = [];
+	for (let i = nodes.length - 1; i >= 0; i--) {
+		const node = nodes[i];
+		if (seen.has(node)) continue;
+		seen.add(node);
+		out.push(node);
+	}
+	return out.reverse();
+}
+
 function resolveInsertable(insertable: NodeInsertable[]): Node[] {
-	return insertable.map((val) => {
+	const nodes = insertable.map((val) => {
 		if (typeof val === 'string') {
 			return new TextNode(val);
 		}
 		val.remove();
 		return val;
 	});
+	return dedupeLast(nodes);
 }
 
 /**

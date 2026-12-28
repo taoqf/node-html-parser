@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.0.24](https://github.com/taoqf/node-html-parser/compare/v9.0.23...v9.0.24) (2026-12-28)
+
+
+### Bug Fixes
+
+* clone all children of the root element ([b84ce32](https://github.com/taoqf/node-html-parser/commit/b84ce32fdb86d21286588413d6d18639294950d8))
+* close caption, colgroup and thead when their end tags are left out ([3550871](https://github.com/taoqf/node-html-parser/commit/35508710ee00862bcd5a26a603f4746045f0ea62))
+* end the range of elements without an end tag where they are closed ([3d3e7f9](https://github.com/taoqf/node-html-parser/commit/3d3e7f90c6b58af9ea6a7eb7b09769fd9182fdd5))
+* improve id attribute check to be case-insensitive ([ab6dcce](https://github.com/taoqf/node-html-parser/commit/ab6dcce653bffd0250a5ba16b19c291647eedd53))
+* keep comment textContent as raw text ([85ab2b2](https://github.com/taoqf/node-html-parser/commit/85ab2b2cc4da644eb27c7d3312a80b8687b53093))
+* keep only the last occurrence when the same node is inserted twice ([30ba411](https://github.com/taoqf/node-html-parser/commit/30ba411ddc3d7771bea5b5bec5ac608dcab065e6))
+* keep the id the same as the id attribute ([e6d9a88](https://github.com/taoqf/node-html-parser/commit/e6d9a88bc5a8107a3fe47b2cddd8b147cc542f2e))
+* keep the whitespace in pre and textarea in removeWhitespace() ([e01c1c8](https://github.com/taoqf/node-html-parser/commit/e01c1c85a66210d2efcebfd5c6bc11b9a6e60614))
+* keep words apart in structuredText when a line break is next to an inline element ([1121722](https://github.com/taoqf/node-html-parser/commit/1121722138903d70bcd8d37f0b3b7bcc6d50460c))
+* let before() and after() take the element itself ([f20aa35](https://github.com/taoqf/node-html-parser/commit/f20aa35e521033412dfe051fab5f0de37499a26f))
+* quote attribute values before checking empty in setAttributes ([ad1fea6](https://github.com/taoqf/node-html-parser/commit/ad1fea6ac15d9633bed2c40ba95452a0637a4b17))
+* repair many unclosed tags in linear time ([ed9533a](https://github.com/taoqf/node-html-parser/commit/ed9533af9d5ec7ab2fef6f84925c6ca7120a1de9))
+* separate header cells and other blocks in structuredText ([76870e1](https://github.com/taoqf/node-html-parser/commit/76870e19da0105928e624fffe8a8a588a219e77a))
+* take the old children out when textContent is set ([1cb1259](https://github.com/taoqf/node-html-parser/commit/1cb1259a5ecf343209dc16365d383aa03904b331))
+* throw on a missing node in before() and after() of the last child ([7b16293](https://github.com/taoqf/node-html-parser/commit/7b1629327d2c8c1d7be34ff20ebee13a09fadeec))
+
 ### [9.0.23](https://github.com/taoqf/node-html-parser/compare/v9.0.22...v9.0.23) (2026-12-23)
 
 

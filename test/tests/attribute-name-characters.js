@@ -3,6 +3,18 @@ const { parse } = require('@test/test-target');
 // An attribute name ends only at ASCII whitespace, `/`, `>` or `=`
 // https://html.spec.whatwg.org/multipage/parsing.html#attribute-name-state
 describe('attribute name characters', function () {
+	it('rejects invalid names before changing any attributes', function () {
+		const div = parse('<div id="a" class="c"></div>').firstChild;
+		for (const name of ['', 'a b', 'a\tb', 'a\nb', 'a\rb', 'a\fb', 'a/b', 'a=b', 'a>b', 'a<b', 'a"b', "a'b", 'a\0b']) {
+			(() => div.setAttribute(name, 'v')).should.throw(TypeError);
+			(() => div.setAttributes({ id: 'b', [name]: 'null' })).should.throw(TypeError);
+			div.attributes.should.eql({ id: 'a', class: 'c' });
+			div.toString().should.eql('<div id="a" class="c"></div>');
+		}
+		div.setAttributes({ '*ngIf': 'a', 'data-é': '1' }).setAttribute('x:y', '2');
+		div.getAttribute('x:y').should.eql('2');
+		div.getAttribute('data-é').should.eql('1');
+	});
 	it('keeps every character of the name', function () {
 		const html = '<div *ngIf="a" data-é="1" a+b="2" x{y}="3" %p="4" !x="5"></div>';
 		const div = parse(html).firstChild;

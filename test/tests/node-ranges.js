@@ -82,4 +82,35 @@ describe(`Elements ranges`, function () {
 
     for (const node of nodes) node.range.should.eql([ -1, -1 ]);
   });
+
+  describe(`elements without an end tag of their own`, () => {
+    // The source text of every element, in document order
+    const sources = (source, options) =>
+      parse(source, options).querySelectorAll('*').map((el) => source.slice(...el.range));
+
+    it(`end where the start tag that closes them begins`, () => {
+      sources('<ul><li>a<li>b</li></ul>').should.eql([ '<ul><li>a<li>b</li></ul>', '<li>a', '<li>b</li>' ]);
+      sources('<p>a<div>b</div>').should.eql([ '<p>a', '<div>b</div>' ]);
+      sources('<table><tr><td>a<tr><td>b</td></tr></table>').should.eql([
+        '<table><tr><td>a<tr><td>b</td></tr></table>', '<tr><td>a', '<td>a', '<tr><td>b</td></tr>', '<td>b</td>'
+      ]);
+    });
+
+    it(`end where the end tag that closes them begins`, () => {
+      sources('<ul><li>a</ul>b').should.eql([ '<ul><li>a</ul>', '<li>a' ]);
+      sources('<section><p>a</section>b').should.eql([ '<section><p>a</section>', '<p>a' ]);
+      sources('<select><option>a</select>b').should.eql([ '<select><option>a</select>', '<option>a' ]);
+    });
+
+    it(`end at the end of the input`, () => {
+      sources('<div><p>a').should.eql([ '<div><p>a' ]);
+      sources('<div><p>a', { parseNoneClosedTags: true }).should.eql([ '<div><p>a', '<p>a' ]);
+      sources('a<textarea>b').should.eql([ '<textarea>b' ]);
+    });
+
+    it(`end where the tag that closes them begins with fixNestedATags and closeAllByClosing`, () => {
+      sources('<a><b>x<a>y</a>', { fixNestedATags: true }).should.eql([ '<a><b>x', '<b>x', '<a>y</a>' ]);
+      sources('<div><b><i>x</div>y', { closeAllByClosing: true }).should.eql([ '<div><b><i>x</div>', '<b><i>x', '<i>x' ]);
+    });
+  });
 });

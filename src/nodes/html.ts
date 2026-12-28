@@ -1610,6 +1610,12 @@ export function parse(data: string, options = {} as Partial<Options>) {
 	const stack = base_parse(data, options);
 
 	const [root] = stack;
+	// Elements that were taken out, but still hold their children. The children go to the end of the
+	// first element further up that stays. Moving them up level by level would take quadratic time.
+	const dropped: HTMLElement[] = [];
+	const adoptChildrenOfDropped = (parent: HTMLElement) => {
+		while (dropped.length > 0) reparentChildren(dropped.pop(), parent);
+	};
 	while (stack.length > 1) {
 		// Handle each error elements.
 		const last = stack.pop();
@@ -1619,6 +1625,7 @@ export function parse(data: string, options = {} as Partial<Options>) {
 		// here would reparent text that may contain markup into a context where
 		// it is parsed as live HTML, so they are kept and implicitly closed.
 		if (last && kElementsKeptAtEOF.has(options.lowerCaseTagName ? last.rawTagName : last.rawTagName.toLowerCase())) {
+			adoptChildrenOfDropped(last);
 			continue;
 		}
 		if (last.parentNode && last.parentNode.parentNode) {
@@ -1627,7 +1634,7 @@ export function parse(data: string, options = {} as Partial<Options>) {
 				// this is wrong, becouse this will put the H3 outside the current right position which should be inside the current Html Element, see issue 152 for more info
 				if (options.parseNoneClosedTags !== true) {
 					oneBefore.removeChild(last);
-					reparentChildren(last, oneBefore.parentNode);
+					dropped.push(last);
 					stack.pop();
 				}
 			} else {
@@ -1636,13 +1643,15 @@ export function parse(data: string, options = {} as Partial<Options>) {
 				// eslint-disable-next-line no-lonely-if
 				if (options.parseNoneClosedTags !== true) {
 					oneBefore.removeChild(last);
-					reparentChildren(last, oneBefore);
+					dropped.push(last);
 				}
 			}
 		} else {
 			// If it's final element just skip.
+			adoptChildrenOfDropped(last);
 		}
 	}
+	adoptChildrenOfDropped(root);
 	// response.childNodes.forEach((node) => {
 	// 	if (node instanceof HTMLElement) {
 	// 		node.parentNode = null;

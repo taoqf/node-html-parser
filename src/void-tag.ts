@@ -1,11 +1,19 @@
+// Every casing of the built-in void tags, so that a lookup does not have to normalize the tag
+const builtInVoidTags = new Set(
+	['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'].flatMap((tag) => {
+		return [...tag].reduce((variants, c) => variants.flatMap((v) => [v + c, v + c.toUpperCase()]), ['']);
+	})
+);
+
 export default class VoidTag {
-	private voidTags: Set<string>;
-	public constructor(
+	private customVoidTags?: Set<string>;
+	constructor(
 		public addClosingSlash = false,
 		tags?: string[]
 	) {
-		const names = Array.isArray(tags) ? tags : ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'];
-		this.voidTags = new Set(names.map((tag) => tag.toLowerCase()));
+		if (Array.isArray(tags)) {
+			this.customVoidTags = new Set(tags.map((tag) => tag.toLowerCase()));
+		}
 	}
 	public formatNode(tag: string, attrs: string, innerHTML: string) {
 		const addClosingSlash = this.addClosingSlash;
@@ -14,6 +22,6 @@ export default class VoidTag {
 		return this.isVoidElement(tag) ? `<${tag}${attrs}${closingSlash}>` : `<${tag}${attrs}>${innerHTML}</${tag}>`;
 	}
 	public isVoidElement(tag: string) {
-		return this.voidTags.has(tag.toLowerCase());
+		return this.customVoidTags ? this.customVoidTags.has(tag.toLowerCase()) : builtInVoidTags.has(tag);
 	}
 }

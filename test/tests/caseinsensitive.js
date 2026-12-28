@@ -55,4 +55,12 @@ describe('void elements should be case insensitive', function () {
 		const input = '<div><MyIcon>text</div><myicon>end';
 		parse(input, { voidTag: { tags: ['myIcon'] } }).outerHTML.should.equal(input);
 	});
+
+	it('matches every casing of a custom void tag, and no built-in one', function () {
+		const options = { voidTag: { tags: ['myIcon', 'BR'] } };
+		['myicon', 'MYICON', 'MyIcon', 'br', 'Br', 'bR', 'BR'].forEach(function (tag) {
+			parse(`<${tag}>text`, options).childNodes.length.should.equal(2);
+		});
+		parse('<Img>text</Img>', options).childNodes.length.should.equal(1);
+	});
 });

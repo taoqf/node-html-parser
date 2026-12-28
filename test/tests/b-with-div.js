@@ -18,4 +18,20 @@ describe('div inside b', function () {
 	it('still closes an open b when the surrounding div ends', function () {
 		parse('<div><b>x</div>y').toString().should.eql('<div><b>x</b></div>y');
 	});
+
+	it('ends an unclosed b with the element it is in', function () {
+		const cases = {
+			'<p><b>x</p><div>y</div>': '<p><b>x</b></p><div>y</div>',
+			'<P><B>x</P><DIV>y</DIV>': '<P><B>x</B></P><DIV>y</DIV>',
+			'<p><b>x</p>y': '<p><b>x</b></p>y',
+			'<section><b>x</section><div>y</div>': '<section><b>x</b></section><div>y</div>',
+			'<li><b>x</li><li><div>y</div></li>': '<li><b>x</b></li><li><div>y</div></li>',
+		};
+		for (const html of Object.keys(cases)) parse(html).toString().should.eql(cases[html]);
+	});
+
+	it('ends an open p before a div, also with an open b in it', function () {
+		parse('<p><b>x<div>y</div>').toString().should.eql('<p><b>x</b></p><div>y</div>');
+		parse('<p><b>x<div>y</div></b></p>').toString().should.eql(parse('<p><b>x</b></p><div>y</div></b></p>').toString());
+	});
 });

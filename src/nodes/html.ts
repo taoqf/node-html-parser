@@ -1255,8 +1255,16 @@ const kElementsClosedByClosing = {
 	RP: { ruby: true, RUBY: true },
 } as Record<string, Record<string, boolean>>;
 const kElementsClosedByClosingExcept = {
+	// An open b ends with the element it is in.
+	b: {},
 	p: { a: true, audio: true, del: true, ins: true, map: true, noscript: true, video: true },
 } as Record<string, Record<string, boolean>>;
+
+// A div ends an open p, also when the innermost open element is a b in that p.
+function isOpenBInParagraph(stack: HTMLElement[], tagName: string) {
+	if (stack.length < 2 || tagName.toLowerCase() !== 'div') return false;
+	return stack[stack.length - 1].rawTagName?.toLowerCase() === 'b' && stack[stack.length - 2].rawTagName?.toLowerCase() === 'p';
+}
 
 export interface Options {
 	lowerCaseTagName?: boolean;
@@ -1476,7 +1484,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 
 			if (!closingSlash && !options.preserveTagNesting) {
 				// One opening tag can end a cell, its row, and its table section.
-				while (kElementsClosedByOpening[currentParent.rawTagName as IRawTagName]?.[tagName]) {
+				while (kElementsClosedByOpening[currentParent.rawTagName as IRawTagName]?.[tagName] || isOpenBInParagraph(stack, tagName)) {
 					setImpliedEnd(currentParent, tagStartPos);
 					stack.pop();
 					currentParent = arr_back(stack);

@@ -111,8 +111,8 @@ export type NodeInsertable = Node | string;
 const Htags = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup'];
 const Dtags = ['details', 'dialog', 'dd', 'div', 'dt'];
 const Ftags = ['fieldset', 'figcaption', 'figure', 'footer', 'form'];
-const tableTags = ['table', 'td', 'tr'];
-const htmlTags = ['address', 'article', 'aside', 'blockquote', 'br', 'hr', 'li', 'main', 'nav', 'ol', 'p', 'pre', 'section', 'ul'];
+const tableTags = ['table', 'td', 'th', 'tr'];
+const htmlTags = ['address', 'article', 'aside', 'blockquote', 'br', 'center', 'hr', 'legend', 'li', 'main', 'nav', 'ol', 'option', 'p', 'pre', 'section', 'summary', 'ul'];
 const kBlockElements = new Set<string>();
 
 function addToKBlockElement(...args: string[][]) {

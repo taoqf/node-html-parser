@@ -499,6 +499,7 @@ export default class HTMLElement extends Node {
 			content = r.childNodes.length ? r.childNodes : [new TextNode(r.innerHTML, this)];
 		} else {
 			detach(content);
+			content = dedupeLast(content);
 		}
 		resetParent(this.childNodes, null);
 		resetParent(content, this);
@@ -526,7 +527,7 @@ export default class HTMLElement extends Node {
 			return child === this;
 		});
 		resetParent([this], null);
-		parent.childNodes = [...parent.childNodes.slice(0, idx), ...resetParent(content, parent), ...parent.childNodes.slice(idx + 1)];
+		parent.childNodes = [...parent.childNodes.slice(0, idx), ...resetParent(dedupeLast(content), parent), ...parent.childNodes.slice(idx + 1)];
 		return this;
 	}
 
@@ -1689,14 +1690,28 @@ function reparentChildren(source: HTMLElement, parent: HTMLElement) {
  * Resolves a list of {@link NodeInsertable} to a list of nodes,
  * and removes nodes from any potential parent.
  */
+/** Keeps only the last occurrence of each node so one instance never appears twice in the tree. */
+function dedupeLast(nodes: Node[]): Node[] {
+	const seen = new Set<Node>();
+	const out: Node[] = [];
+	for (let i = nodes.length - 1; i >= 0; i--) {
+		const node = nodes[i];
+		if (seen.has(node)) continue;
+		seen.add(node);
+		out.push(node);
+	}
+	return out.reverse();
+}
+
 function resolveInsertable(insertable: NodeInsertable[]): Node[] {
-	return insertable.map((val) => {
+	const nodes = insertable.map((val) => {
 		if (typeof val === 'string') {
 			return new TextNode(val);
 		}
 		val.remove();
 		return val;
 	});
+	return dedupeLast(nodes);
 }
 
 /**

@@ -20,7 +20,12 @@ describe('querySelector() only returns elements', function () {
 		parse('<div>text<b>bold</b></div>').querySelector('div *').rawTagName.should.eql('b');
 	});
 
-	it('returns null when there is no element', function () {
+	it('still finds comment nodes by their tag name', function () {
+			const root = parse('<div><!--c--></div>', { comment: true });
+			root.querySelector('!--').text.should.eql('c');
+		});
+
+		it('returns null when there is no element', function () {
 		(parse('just text').querySelector('*') === null).should.eql(true);
 	});
 });

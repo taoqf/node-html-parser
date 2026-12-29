@@ -88,7 +88,8 @@ const pseudos = {
 	enabled: ':not(:disabled)',
 };
 
-const selectOptions = { xmlMode: true, adapter: Matcher, pseudos };
+// Matcher.getName() returns names in lower case, so tag names in a selector are lowercased too
+const selectOptions = { xmlMode: true, lowerCaseTags: true, adapter: Matcher, pseudos };
 
 // Attribute values follow the HTML attribute rules: a legacy entity without its `;`
 // (`&copy`, `&not`) is kept as-is when an alphanumeric character or `=` follows it,

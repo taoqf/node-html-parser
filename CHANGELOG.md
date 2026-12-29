@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.0.25](https://github.com/taoqf/node-html-parser/compare/v9.0.24...v9.0.25) (2026-12-29)
+
+
+### Bug Fixes
+
+* keep the content after a void tag written in mixed case ([adb2d89](https://github.com/taoqf/node-html-parser/commit/adb2d893302911d8b3964c148f900d9e2c228231))
+
 ### [9.0.24](https://github.com/taoqf/node-html-parser/compare/v9.0.23...v9.0.24) (2026-12-28)
 
 

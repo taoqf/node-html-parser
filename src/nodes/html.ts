@@ -1214,6 +1214,9 @@ const kElementsClosedByOpening = {
 	RT: { rt: true, rp: true, RT: true, RP: true },
 	rp: { rt: true, rp: true, RT: true, RP: true },
 	RP: { rt: true, rp: true, RT: true, RP: true },
+	// Buttons cannot nest: a new one ends the open one.
+	button: { button: true, BUTTON: true },
+	BUTTON: { button: true, BUTTON: true },
 } as Record<string, Record<string, boolean>>;
 const kElementsClosedByClosing = {
 	li: { ul: true, ol: true, UL: true, OL: true },

@@ -142,10 +142,6 @@ class HTMLElement{
 	string structure
 	Node firstChild
 	Node lastChild
-	Node nextSibling
-	HTMLElement nextElementSibling
-	Node previousSibling
-	HTMLElement previousElementSibling
 	string innerHTML
 	string outerHTML
 	string textContent
@@ -160,6 +156,10 @@ class Node{
  number nodeType
  string innerText
  string textContent
+ Node nextSibling
+ HTMLElement nextElementSibling
+ Node previousSibling
+ HTMLElement previousElementSibling
 }
 class ClassList{
  add(string c)
@@ -385,19 +385,19 @@ Get outerHTML.
 
 ### nextSibling
 
-Returns a reference to the next child node of the current element's parent. `null` if not found.
+Returns a reference to the next child node of the current node's parent. `null` if not found.
 
 ### nextElementSibling
 
-Returns a reference to the next child element of the current element's parent. `null` if not found.
+Returns a reference to the next child element of the current node's parent. `null` if not found.
 
 ### previousSibling
 
-Returns a reference to the previous child node of the current element's parent. `null` if not found.
+Returns a reference to the previous child node of the current node's parent. `null` if not found.
 
 ### previousElementSibling
 
-Returns a reference to the previous child element of the current element's parent. `null` if not found.
+Returns a reference to the previous child element of the current node's parent. `null` if not found.
 
 ### textContent
 

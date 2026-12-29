@@ -1005,68 +1005,6 @@ export default class HTMLElement extends Node {
 		insertBeside(this, insertable, 1);
 	}
 
-	public get nextSibling(): Node | null {
-		if (this.parentNode) {
-			const children = this.parentNode.childNodes;
-			let i = 0;
-			while (i < children.length) {
-				const child = children[i++];
-				if (this === child) return children[i] || null;
-			}
-			return null;
-		}
-	}
-
-	public get nextElementSibling(): HTMLElement | null {
-		if (this.parentNode) {
-			const children = this.parentNode.childNodes;
-			let i = 0;
-			let find = false;
-			while (i < children.length) {
-				const child = children[i++];
-				if (find) {
-					if (child instanceof HTMLElement) {
-						return child || null;
-					}
-				} else if (this === child) {
-					find = true;
-				}
-			}
-			return null;
-		}
-	}
-
-	public get previousSibling(): Node | null {
-		if (this.parentNode) {
-			const children = this.parentNode.childNodes;
-			let i = children.length;
-			while (i > 0) {
-				const child = children[--i];
-				if (this === child) return children[i - 1] || null;
-			}
-			return null;
-		}
-	}
-
-	public get previousElementSibling(): HTMLElement | null {
-		if (this.parentNode) {
-			const children = this.parentNode.childNodes;
-			let i = children.length;
-			let find = false;
-			while (i > 0) {
-				const child = children[--i];
-				if (find) {
-					if (child instanceof HTMLElement) {
-						return child || null;
-					}
-				} else if (this === child) {
-					find = true;
-				}
-			}
-			return null;
-		}
-	}
-
 	/** Get all childNodes of type {@link HTMLElement}. */
 	public get children(): HTMLElement[] {
 		const children = [];

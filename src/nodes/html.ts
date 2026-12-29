@@ -1262,8 +1262,20 @@ const kElementsClosedByClosingExcept = {
 
 // A div ends an open p, also when the innermost open element is a b in that p.
 function isOpenBInParagraph(stack: HTMLElement[], tagName: string) {
-	if (stack.length < 2 || tagName.toLowerCase() !== 'div') return false;
-	return stack[stack.length - 1].rawTagName?.toLowerCase() === 'b' && stack[stack.length - 2].rawTagName?.toLowerCase() === 'p';
+	const { length } = stack;
+	return length > 2 && matchesTagName(stack[length - 1].rawTagName, 'b') &&
+		matchesTagName(stack[length - 2].rawTagName, 'p') && matchesTagName(tagName, 'div');
+}
+
+// Whether an end tag also ends the innermost open element, a b or p with no end tag of its own.
+// It has to be the end tag of the parent, or of the grandparent if the parent is an open b or p too.
+function isEndedByContainer(stack: HTMLElement[], closingTag: string) {
+	for (let i = stack.length - 1; i > 1 && i > stack.length - 3; i--) {
+		const except = kElementsClosedByClosingExcept[stack[i].rawTagName.toLowerCase()];
+		if (!except || except[closingTag]) return false;
+		if (matchesTagName(stack[i - 1].rawTagName, closingTag)) return true;
+	}
+	return false;
 }
 
 export interface Options {
@@ -1561,26 +1573,11 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 							continue;
 						}
 					}
-					const openTag =
-						currentParent.rawTagName ?
-							currentParent.rawTagName.toLowerCase() :
-							'';
-					if (kElementsClosedByClosingExcept[openTag]) {
-						const closingTag = tagName.toLowerCase();
-						if (stack.length > 1) {
-							const possibleContainer = stack[stack.length - 2];
-							if (
-								possibleContainer &&
-								possibleContainer.rawTagName &&
-								possibleContainer.rawTagName.toLowerCase() === closingTag &&
-								!kElementsClosedByClosingExcept[openTag][closingTag]
-							) {
-								setImpliedEnd(currentParent, tagStartPos);
-								stack.pop();
-								currentParent = arr_back(stack);
-								continue;
-							}
-						}
+					if (isEndedByContainer(stack, tagName.toLowerCase())) {
+						setImpliedEnd(currentParent, tagStartPos);
+						stack.pop();
+						currentParent = arr_back(stack);
+						continue;
 					}
           if (options.closeAllByClosing === true) {
             // If tag was opened, close all nested tags

@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [9.1.0](https://github.com/taoqf/node-html-parser/compare/v9.0.25...v9.1.0) (2026-12-30)
+
+
+### Features
+
+* add nextSibling, previousSibling and their element versions to text and comment nodes ([e026816](https://github.com/taoqf/node-html-parser/commit/e026816648ab22b13916d8f1efcdd57f0a07d461))
+
+
+### Bug Fixes
+
+* close an open button when another button starts ([6c07d6e](https://github.com/taoqf/node-html-parser/commit/6c07d6e843c5b0ebffe96530279e01a7d3d73af9))
+* end an unclosed b with the element it is in ([483fa8d](https://github.com/taoqf/node-html-parser/commit/483fa8d11ee84edeeea53a3b6b27b7436a69254d))
+* end an unclosed p in b, or b in p, with the element around both ([c86a5bf](https://github.com/taoqf/node-html-parser/commit/c86a5bfe391a9ad466a5180112710a9528706837))
+* keep a div inside b ([d159c55](https://github.com/taoqf/node-html-parser/commit/d159c550915413e84d2c572da11815bdcd452836))
+* keep the whole tree in clone() ([89aefd0](https://github.com/taoqf/node-html-parser/commit/89aefd093ad8a69255498c10d380809d0b3e4d5c))
+* leave no child nodes when innerHTML is set to an empty string ([b9ecacd](https://github.com/taoqf/node-html-parser/commit/b9ecacdd609bb2874b339704edafb747790a7fc8))
+* match tag names in selectors case-insensitively ([5ef94af](https://github.com/taoqf/node-html-parser/commit/5ef94af15d1794540aa9b653ea46682f9227ddcc))
+* update documentation and tests for sibling node methods to clarify null returns for detached nodes ([a0aa045](https://github.com/taoqf/node-html-parser/commit/a0aa045a8fc3a17dab66f90ae4ab88372493de55))
+
 ### [9.0.25](https://github.com/taoqf/node-html-parser/compare/v9.0.24...v9.0.25) (2026-12-29)
 
 

@@ -1118,10 +1118,33 @@ export default class HTMLElement extends Node {
 	}
 
 	/** Clone this Node */
-	public clone() {
-		const root = parse(this.toString(), this._parseOptions);
-		// The root of a parsed document has no tag name, so its clone is the new root
-		return this.rawTagName ? root.firstChild : root;
+	public clone(): HTMLElement {
+		const root = this.cloneWithoutChildren();
+		// Copy the nodes one by one. Parsing the HTML again would lose what the parser does not keep in
+		// that place, like a div that was put in a p. Iterative, so that deep trees do not overflow the call stack.
+		const stack: [HTMLElement, HTMLElement][] = [[this, root]];
+		while (stack.length > 0) {
+			const [source, copy] = stack.pop();
+			for (const child of source.childNodes) {
+				const newChild = child instanceof HTMLElement ? child.cloneWithoutChildren() : child.clone();
+				newChild.parentNode = copy;
+				copy.childNodes.push(newChild);
+				if (child instanceof HTMLElement) {
+					stack.push([child, newChild as HTMLElement]);
+				}
+			}
+		}
+		return root;
+	}
+
+	private cloneWithoutChildren() {
+		const copy = new HTMLElement(this.rawTagName, {}, this.rawAttrs, null, undefined, this.voidTag, this._parseOptions);
+		copy._rawAttrsSeparator = this._rawAttrsSeparator;
+		if (kIdOrClassPattern.test(this.rawAttrs)) {
+			copy._id = copy.getAttribute('id') || '';
+			copy.syncClassList();
+		}
+		return copy;
 	}
 }
 

@@ -57,8 +57,8 @@ export default abstract class Node {
 				const child = children[i++];
 				if (this === child) return children[i] || null;
 			}
-			return null;
 		}
+		return null;
 	}
 
 	public get nextElementSibling(): HTMLElement | null {
@@ -76,8 +76,8 @@ export default abstract class Node {
 					find = true;
 				}
 			}
-			return null;
 		}
+		return null;
 	}
 
 	public get previousSibling(): Node | null {
@@ -88,8 +88,8 @@ export default abstract class Node {
 				const child = children[--i];
 				if (this === child) return children[i - 1] || null;
 			}
-			return null;
 		}
+		return null;
 	}
 
 	public get previousElementSibling(): HTMLElement | null {
@@ -107,7 +107,7 @@ export default abstract class Node {
 					find = true;
 				}
 			}
-			return null;
 		}
+		return null;
 	}
 }

@@ -32,15 +32,23 @@ describe('Node siblings', function () {
 		assert.equal(first.previousElementSibling, null);
 	});
 
-	it('returns undefined for detached nodes', function () {
+	it('returns null when text and comments have no element siblings', function () {
+		const root = parse('text<!-- comment -->', { comment: true });
+		for (const node of root.childNodes) {
+			assert.equal(node.previousElementSibling, null);
+			assert.equal(node.nextElementSibling, null);
+		}
+	});
+
+	it('returns null for detached nodes', function () {
 		const root = parse(markup, { comment: true });
-		for (const node of [...root.childNodes]) {
+		for (const node of [root, ...root.childNodes]) {
 			node.remove();
 
-			assert.equal(node.nextSibling, undefined);
-			assert.equal(node.previousSibling, undefined);
-			assert.equal(node.nextElementSibling, undefined);
-			assert.equal(node.previousElementSibling, undefined);
+			assert.equal(node.nextSibling, null);
+			assert.equal(node.previousSibling, null);
+			assert.equal(node.nextElementSibling, null);
+			assert.equal(node.previousElementSibling, null);
 		}
 	});
 });

@@ -385,19 +385,19 @@ Get outerHTML.
 
 ### nextSibling
 
-Returns a reference to the next child node of the current node's parent. `null` if not found.
+Returns a reference to the next child node of the current node's parent. `null` if not found or the node has no parent.
 
 ### nextElementSibling
 
-Returns a reference to the next child element of the current node's parent. `null` if not found.
+Returns a reference to the next child element of the current node's parent. `null` if not found or the node has no parent.
 
 ### previousSibling
 
-Returns a reference to the previous child node of the current node's parent. `null` if not found.
+Returns a reference to the previous child node of the current node's parent. `null` if not found or the node has no parent.
 
 ### previousElementSibling
 
-Returns a reference to the previous child element of the current node's parent. `null` if not found.
+Returns a reference to the previous child element of the current node's parent. `null` if not found or the node has no parent.
 
 ### textContent
 

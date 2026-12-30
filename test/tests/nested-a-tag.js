@@ -60,4 +60,13 @@ describe('Nested A Tags', function () {
 		endText.nodeType.should.eql(NodeType.TEXT_NODE);
 		endText.textContent.should.eql(' end');
 	});
+
+	it('fixNestedATags keeps the elements around a link after a div ended the previous link', function () {
+		const list = '<ul><li><a href="#2">two</a></li></ul>';
+		parse(`<div><a href="#1">one</div>${list}`, { fixNestedATags: true }).innerHTML
+			.should.eql(`<div><a href="#1">one</a></div>${list}`);
+		// closeAllByClosing ends the link the same way
+		parse(`<p><a href="#1">one</p>${list}`, { fixNestedATags: true, closeAllByClosing: true }).innerHTML
+			.should.eql(`<p><a href="#1">one</a></p>${list}`);
+	});
 });

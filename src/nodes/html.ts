@@ -1471,7 +1471,8 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 
 			// Prevent nested A tags by terminating the last A and starting a new one : see issue #144
 			if (fixNestedATags && (tagName === 'a' || tagName === 'A')) {
-				if (noNestedTagIndex !== undefined) {
+				// The end tag of a div or of an outer element may have closed that A already, then the index is stale
+				if (noNestedTagIndex !== undefined && matchesTagName(stack[noNestedTagIndex]?.rawTagName, 'a')) {
 					stack.splice(noNestedTagIndex).forEach((el) => setImpliedEnd(el, tagStartPos));
 					currentParent = arr_back(stack);
 				}

@@ -1135,8 +1135,6 @@ const kElementsClosedByOpening = {
 	LI: { li: true, LI: true },
 	p: kClosesParagraph,
 	P: kClosesParagraph,
-	b: { div: true, DIV: true },
-	B: { div: true, DIV: true },
 	// A new row or section also ends any open cell in the preceding row.
 	td: { td: true, th: true, tr: true, tbody: true, tfoot: true, TD: true, TH: true, TR: true, TBODY: true, TFOOT: true },
 	TD: { td: true, th: true, tr: true, tbody: true, tfoot: true, TD: true, TH: true, TR: true, TBODY: true, TFOOT: true },
@@ -1223,8 +1221,28 @@ const kElementsClosedByClosing = {
 	RP: { ruby: true, RUBY: true },
 } as Record<string, Record<string, boolean>>;
 const kElementsClosedByClosingExcept = {
+	// An open b ends with the element it is in.
+	b: {},
 	p: { a: true, audio: true, del: true, ins: true, map: true, noscript: true, video: true },
 } as Record<string, Record<string, boolean>>;
+
+// A div ends an open p, also when the innermost open element is a b in that p.
+function isOpenBInParagraph(stack: HTMLElement[], tagName: string) {
+	const { length } = stack;
+	return length > 2 && matchesTagName(stack[length - 1].rawTagName, 'b') &&
+		matchesTagName(stack[length - 2].rawTagName, 'p') && matchesTagName(tagName, 'div');
+}
+
+// Whether an end tag also ends the innermost open element, a b or p with no end tag of its own.
+// It has to be the end tag of the parent, or of the grandparent if the parent is an open b or p too.
+function isEndedByContainer(stack: HTMLElement[], closingTag: string) {
+	for (let i = stack.length - 1; i > 1 && i > stack.length - 3; i--) {
+		const except = kElementsClosedByClosingExcept[stack[i].rawTagName.toLowerCase()];
+		if (!except || except[closingTag]) return false;
+		if (matchesTagName(stack[i - 1].rawTagName, closingTag)) return true;
+	}
+	return false;
+}
 
 export interface Options {
 	lowerCaseTagName?: boolean;
@@ -1444,7 +1462,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 
 			if (!closingSlash && !options.preserveTagNesting) {
 				// One opening tag can end a cell, its row, and its table section.
-				while (kElementsClosedByOpening[currentParent.rawTagName as IRawTagName]?.[tagName]) {
+				while (kElementsClosedByOpening[currentParent.rawTagName as IRawTagName]?.[tagName] || isOpenBInParagraph(stack, tagName)) {
 					setImpliedEnd(currentParent, tagStartPos);
 					stack.pop();
 					currentParent = arr_back(stack);
@@ -1521,26 +1539,11 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 							continue;
 						}
 					}
-					const openTag =
-						currentParent.rawTagName ?
-							currentParent.rawTagName.toLowerCase() :
-							'';
-					if (kElementsClosedByClosingExcept[openTag]) {
-						const closingTag = tagName.toLowerCase();
-						if (stack.length > 1) {
-							const possibleContainer = stack[stack.length - 2];
-							if (
-								possibleContainer &&
-								possibleContainer.rawTagName &&
-								possibleContainer.rawTagName.toLowerCase() === closingTag &&
-								!kElementsClosedByClosingExcept[openTag][closingTag]
-							) {
-								setImpliedEnd(currentParent, tagStartPos);
-								stack.pop();
-								currentParent = arr_back(stack);
-								continue;
-							}
-						}
+					if (isEndedByContainer(stack, tagName.toLowerCase())) {
+						setImpliedEnd(currentParent, tagStartPos);
+						stack.pop();
+						currentParent = arr_back(stack);
+						continue;
 					}
           if (options.closeAllByClosing === true) {
             // If tag was opened, close all nested tags

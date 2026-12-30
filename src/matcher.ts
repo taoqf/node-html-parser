@@ -100,8 +100,11 @@ function findOne(test: (elem: HTMLElement) => boolean, elems: Node[]) {
 
 	for (let i = 0, l = elems?.length; i < l && !elem; i++) {
 		const el = elems[i];
-		if ((test as (node: Node) => boolean)(el)) {
-			elem = el as HTMLElement;
+		// css-select tests assume an element; without this guard a
+				// universal/negation selector matches text nodes. Comment
+				// nodes stay testable so querySelector('!--') keeps working.
+				if ((isTag(el) || el.nodeType === NodeType.COMMENT_NODE) && test(el)) {
+			elem = el;
 		} else {
 			const childs = getChildren(el);
 			if (childs && childs.length > 0) {

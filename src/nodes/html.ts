@@ -1558,7 +1558,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 								stack.pop();
 								currentParent = arr_back(stack);
               }
-              continue;
+              break;
             }
           }
 					// Use aggressive strategy to handle unmatching markups.

@@ -484,7 +484,8 @@ export default class HTMLElement extends Node {
 
 	public set innerHTML(content: string) {
 		const r = parseContent(this, content, this._parseOptions);
-		const nodes = r.childNodes.length ? r.childNodes : [new TextNode(content, this)];
+		// An empty string clears the element: it leaves no text node behind, as textContent does
+		const nodes = r.childNodes.length || !content ? r.childNodes : [new TextNode(content, this)];
 		resetParent(nodes, this);
 		resetParent(this.childNodes, null);
 		this.childNodes = nodes;
@@ -497,7 +498,7 @@ export default class HTMLElement extends Node {
 		} else if (typeof content == 'string') {
 			options = { ...this._parseOptions, ...options };
 			const r = parseContent(this, content, options);
-			content = r.childNodes.length ? r.childNodes : [new TextNode(r.innerHTML, this)];
+			content = r.childNodes.length || !content ? r.childNodes : [new TextNode(r.innerHTML, this)];
 		} else {
 			detach(content);
 			content = dedupeLast(content);

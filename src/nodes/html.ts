@@ -408,7 +408,7 @@ export default class HTMLElement extends Node {
 		const blocks = [currentBlock];
 		function dfs(node: Node) {
 			if (node.nodeType === NodeType.ELEMENT_NODE) {
-				if (kBlockElements.has((node as HTMLElement).rawTagName)) {
+				if (kBlockElements.has(tableName((node as HTMLElement).rawTagName))) {
 					if (currentBlock.length > 0) {
 						blocks.push((currentBlock = []));
 					}
@@ -1293,6 +1293,18 @@ const kElementsKeptAtEOF = new Set([
 	'frameset',
 ]);
 
+// The tables of tag names hold each name in lower case and in upper case. A name in mixed case, like `Td`,
+// is looked up in lower case. Other names are returned as they are, without making a new string.
+function tableName(tag: string | null) {
+	if (!tag) return tag;
+	const isUpper = tag.charCodeAt(0) < 97;
+	for (let i = 1; i < tag.length; i++) {
+		const code = tag.charCodeAt(i);
+		if (isUpper ? code >= 97 && code <= 122 : code >= 65 && code <= 90) return tag.toLowerCase();
+	}
+	return tag;
+}
+
 function matchesTagName(openTag: string | null, tagName: string) {
 	if (openTag === tagName) return true;
 	if (!openTag || openTag.length !== tagName.length) return false;
@@ -1364,6 +1376,8 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 	const stack = [root];
 	let lastTextPos = -1;
 	let noNestedTagIndex: undefined | number = undefined;
+	// Whether an element with a name in mixed case was opened. Until then the open elements need no tableName()
+	let hasMixedCase = false;
 	let match: RegExpExecArray;
 	// https://github.com/taoqf/node-html-parser/issues/38
 	data = `<${frameflag}>${data}</${frameflag}>`;
@@ -1462,11 +1476,13 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 
 			if (!closingSlash && !options.preserveTagNesting) {
 				// One opening tag can end a cell, its row, and its table section.
-				while (kElementsClosedByOpening[currentParent.rawTagName as IRawTagName]?.[tagName] || isOpenBInParagraph(stack, tagName)) {
+				const openingName = tableName(tagName);
+				while (kElementsClosedByOpening[(hasMixedCase ? tableName(currentParent.rawTagName) : currentParent.rawTagName) as IRawTagName]?.[openingName] || isOpenBInParagraph(stack, tagName)) {
 					setImpliedEnd(currentParent, tagStartPos);
 					stack.pop();
 					currentParent = arr_back(stack);
 				}
+				if (openingName !== tagName) hasMixedCase = true;
 			}
 
 			// Prevent nested A tags by terminating the last A and starting a new one : see issue #144
@@ -1532,7 +1548,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 					const parentTagName = currentParent.tagName as 'LI' | 'A' | 'B' | 'I' | 'P' | 'TD' | 'TH';
 					// Trying to close current tag, and move on
 					if (kElementsClosedByClosing[parentTagName]) {
-						if (kElementsClosedByClosing[parentTagName][tagName]) {
+						if (kElementsClosedByClosing[parentTagName][tableName(tagName)]) {
 							setImpliedEnd(currentParent, tagStartPos);
 							stack.pop();
 							currentParent = arr_back(stack);

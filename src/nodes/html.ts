@@ -1444,6 +1444,21 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 
 		// Handle opening tags (ie. <this> not </that>)
 		if (!leadingSlash) {
+			// A form start tag is ignored while a form is already open, so the
+			// controls that follow belong to the outer form (WHATWG HTML
+			// "in body" insertion mode). A template resets that, as its
+			// contents are parsed in a separate context.
+			if (!options.preserveTagNesting && matchesTagName(tagName, 'form')) {
+				let formIsOpen = false;
+				for (let i = stack.length - 1; i > 0; i--) {
+					if (matchesTagName(stack[i].rawTagName, 'template')) break;
+					if (matchesTagName(stack[i].rawTagName, 'form')) {
+						formIsOpen = true;
+						break;
+					}
+				}
+				if (formIsOpen) continue;
+			}
 			/* Populate attributes */
 			const attrs = {} as Record<string, string>;
 			if (kIdOrClassPattern.test(attributes)) {

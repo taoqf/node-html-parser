@@ -4,7 +4,7 @@ import arr_back from '../back';
 import Matcher from '../matcher';
 import VoidTag from '../void-tag';
 import CommentNode from './comment';
-import Node from './node';
+import Node, { withoutChild } from './node';
 import TextNode from './text';
 import NodeType from './type';
 
@@ -319,7 +319,7 @@ export default class HTMLElement extends Node {
 	 */
 	public removeChild(node: Node) {
 		const children = this.childNodes;
-		this.childNodes = children.filter((child) => child !== node);
+		this.childNodes = withoutChild(children, node);
 		if (this.childNodes.length !== children.length && node.parentNode === this) {
 			node.parentNode = null;
 		}

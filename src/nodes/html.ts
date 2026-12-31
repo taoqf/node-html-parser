@@ -551,8 +551,9 @@ export default class HTMLElement extends Node {
 				const index = childNode.rawText.search(pattern);
 				if (index > -1) {
 					childNode.rawText = childNode.rawText.substr(0, index);
-					// trim all following nodes.
-					this.childNodes.length = i + 1;
+					while (this.childNodes.length > i + 1) {
+						this.childNodes.pop().parentNode = null;
+					}
 				}
 			}
 		}
@@ -599,6 +600,7 @@ export default class HTMLElement extends Node {
 			this.childNodes.forEach((node) => {
 				if (node.nodeType === NodeType.TEXT_NODE) {
 					if ((node as TextNode).isWhitespace) {
+						node.parentNode = null;
 						return;
 					}
 					node.rawText = (<TextNode>node).trimmedRawText;

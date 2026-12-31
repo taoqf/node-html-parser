@@ -508,6 +508,12 @@ describe('HTML Parser', function () {
 				parseHTML('<TABLE><TR><TH>Name</TH><TH>Age</TH></TR></TABLE>').structuredText.should.eql('Name\nAge');
 			});
 
+			it('keeps cell and line boundaries for mixed-case tags in structuredText', function () {
+				const root = parseHTML('<TaBlE><Tr><Th>Name</Th><tH>Role</tH></Tr><Tr><Td>Ann</Td><tD>UI<Br>UX</tD></Tr></TaBlE>');
+				root.structuredText.should.eql('Name\nRole\nAnn\nUI\nUX');
+				root.firstChild.rawTagName.should.eql('TaBlE');
+			});
+
 			it('should put summary, legend, option and center on their own line', function () {
 				parseHTML('<details><summary>More</summary>text</details>').structuredText.should.eql('More\ntext');
 				parseHTML('<fieldset><legend>Who</legend>Ann</fieldset>').structuredText.should.eql('Who\nAnn');

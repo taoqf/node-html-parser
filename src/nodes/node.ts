@@ -3,6 +3,30 @@ import NodeType from './type';
 import type HTMLElement from './html';
 
 /**
+ * Copy of children without node. Always a new array, so that nodes can be removed while iterating over the old one.
+ * @internal
+ */
+export function withoutChild(children: Node[], node: Node): Node[] {
+	const index = children.indexOf(node);
+	if (index === -1 || children.includes(node, index + 1)) return children.filter((child) => child !== node);
+	const rest = children.slice();
+	rest.splice(index, 1);
+	return rest;
+}
+
+// Index of the last sibling returned from each childNodes array. Only a hint: the array may have changed since.
+const lastIndexes = new WeakMap<Node[], number>();
+
+/**
+ * Index of node in children. Starts at the last result, so that walking over all siblings is linear.
+ */
+function indexOfChild(children: Node[], node: Node): number {
+	const last = lastIndexes.get(children) ?? 0;
+	const index = children.indexOf(node, Math.max(last - 1, 0));
+	return index === -1 ? children.indexOf(node) : index;
+}
+
+/**
  * Node Class as base class for TextNode and HTMLElement.
  */
 export default abstract class Node {
@@ -31,10 +55,7 @@ export default abstract class Node {
 	 */
 	public remove() {
 		if (this.parentNode) {
-			const children = this.parentNode.childNodes;
-			this.parentNode.childNodes = children.filter((child) => {
-				return this !== child;
-			});
+			this.parentNode.childNodes = withoutChild(this.parentNode.childNodes, this);
 			this.parentNode = null;
 		}
 		return this;
@@ -50,64 +71,34 @@ export default abstract class Node {
 	}
 
 	public get nextSibling(): Node | null {
-		if (this.parentNode) {
-			const children = this.parentNode.childNodes;
-			let i = 0;
-			while (i < children.length) {
-				const child = children[i++];
-				if (this === child) return children[i] || null;
-			}
-		}
-		return null;
+		return this.sibling(1);
 	}
 
 	public get nextElementSibling(): HTMLElement | null {
-		if (this.parentNode) {
-			const children = this.parentNode.childNodes;
-			let i = 0;
-			let find = false;
-			while (i < children.length) {
-				const child = children[i++];
-				if (find) {
-					if (child?.nodeType === NodeType.ELEMENT_NODE) {
-						return child as HTMLElement;
-					}
-				} else if (this === child) {
-					find = true;
-				}
-			}
-		}
-		return null;
+		return this.sibling(1, true) as HTMLElement | null;
 	}
 
 	public get previousSibling(): Node | null {
-		if (this.parentNode) {
-			const children = this.parentNode.childNodes;
-			let i = children.length;
-			while (i > 0) {
-				const child = children[--i];
-				if (this === child) return children[i - 1] || null;
-			}
-		}
-		return null;
+		return this.sibling(-1);
 	}
 
 	public get previousElementSibling(): HTMLElement | null {
-		if (this.parentNode) {
-			const children = this.parentNode.childNodes;
-			let i = children.length;
-			let find = false;
-			while (i > 0) {
-				const child = children[--i];
-				if (find) {
-					if (child?.nodeType === NodeType.ELEMENT_NODE) {
-						return child as HTMLElement;
-					}
-				} else if (this === child) {
-					find = true;
-				}
-			}
+		return this.sibling(-1, true) as HTMLElement | null;
+	}
+
+	/**
+	 * Closest sibling after (step 1) or before (step -1) this node
+	 */
+	private sibling(step: 1 | -1, elementsOnly = false): Node | null {
+		if (!this.parentNode) return null;
+		const children = this.parentNode.childNodes;
+		let i = indexOfChild(children, this);
+		if (i === -1) return null;
+		i += step;
+		if (elementsOnly) {
+			while (i >= 0 && i < children.length && children[i]?.nodeType !== NodeType.ELEMENT_NODE) i += step;
 		}
-		return null;
+		lastIndexes.set(children, i);
+		return children[i] || null;
 	}
 }

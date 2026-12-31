@@ -14,6 +14,7 @@ interface Adapter {
 	getName: (elem: HTMLElement) => string;
 	getParent: (node: HTMLElement) => Node | null;
 	getSiblings: (node: Node) => Node[];
+	prevElementSibling: (node: Node) => HTMLElement | null;
 	getText: (node: Node) => string;
 	hasAttrib: (elem: HTMLElement, name: string) => boolean;
 	removeSubsets: (nodes: Node[]) => Node[];
@@ -91,6 +92,11 @@ function getSiblings(node: Node) {
 	return isTag(node) && node.rawTagName ? [node] : [];
 }
 
+// Makes `a + b` linear: css-select would otherwise search all siblings of each element
+function prevElementSibling(node: Node) {
+	return node.previousElementSibling;
+}
+
 function hasAttrib(elem: HTMLElement, name: string) {
 	return getAttributeValue(elem, name) !== undefined;
 }
@@ -139,6 +145,7 @@ const matcher: Adapter = {
 	removeSubsets,
 	existsOne,
 	getSiblings,
+	prevElementSibling,
 	hasAttrib,
 	findOne,
 	findAll

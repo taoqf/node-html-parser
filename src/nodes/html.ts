@@ -120,21 +120,7 @@ const Dtags = ['details', 'dialog', 'dd', 'div', 'dt'];
 const Ftags = ['fieldset', 'figcaption', 'figure', 'footer', 'form'];
 const tableTags = ['table', 'td', 'th', 'tr'];
 const htmlTags = ['address', 'article', 'aside', 'blockquote', 'br', 'center', 'hr', 'legend', 'li', 'main', 'nav', 'ol', 'option', 'p', 'pre', 'section', 'summary', 'ul'];
-const kBlockElements = new Set<string>();
-
-function addToKBlockElement(...args: string[][]) {
-	const addToSet = (array: string[]) => {
-		for (let index = 0; index < array.length; index++) {
-			const element = array[index];
-			kBlockElements.add(element);
-			kBlockElements.add(element.toUpperCase());
-		}
-	};
-
-	for (const arg of args) addToSet(arg);
-}
-
-addToKBlockElement(Htags, Dtags, Ftags, tableTags, htmlTags);
+const kBlockElements = new Set([...Htags, ...Dtags, ...Ftags, ...tableTags, ...htmlTags]);
 
 class DOMTokenList {
 	private _set: Set<string>;
@@ -408,7 +394,8 @@ export default class HTMLElement extends Node {
 		const blocks = [currentBlock];
 		function dfs(node: Node) {
 			if (node.nodeType === NodeType.ELEMENT_NODE) {
-				if (kBlockElements.has((node as HTMLElement).rawTagName)) {
+				const tag = (node as HTMLElement).rawTagName;
+				if (tag && kBlockElements.has(tag.toLowerCase())) {
 					if (currentBlock.length > 0) {
 						blocks.push((currentBlock = []));
 					}

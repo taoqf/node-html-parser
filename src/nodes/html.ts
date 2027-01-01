@@ -1478,6 +1478,13 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 				noNestedTagIndex = stack.length;
 			}
 
+			// The input ends inside this start tag, so the match ran on into the end tag of the frame. HTML drops such
+			// a tag (WHATWG HTML 13.2.5, eof-in-tag): it goes on the stack of open elements, but not into the tree.
+			if (tagEndPos === data.length) {
+				stack.push(new HTMLElement(tagName, {}, '', currentParent, createRange(tagStartPos, dataEndPos), voidTag, options));
+				break;
+			}
+
 			const element = new HTMLElement(tagName, attrs, attributes.slice(1), null, createRange(tagStartPos, tagEndPos), voidTag, options);
 			if (attributes && attributes[0] !== ' ') {
 				// Keep a line break or tab before the first attribute
@@ -1524,7 +1531,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 				if (noNestedTagIndex != null && (tagName === 'a' || tagName === 'A')) noNestedTagIndex = undefined;
 				if (matchesTagName(currentParent.rawTagName, tagName)) {
 					// Update range end for closed tag
-					(<[number, number]>currentParent.range)[1] = createRange(-1, Math.max(lastTextPos, tagEndPos))[1];
+					(<[number, number]>currentParent.range)[1] = createRange(-1, Math.min(Math.max(lastTextPos, tagEndPos), dataEndPos))[1];
 					stack.pop();
 					currentParent = arr_back(stack);
 					break;
